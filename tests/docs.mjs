@@ -1,7 +1,7 @@
 // The docs say what the page and the repository say. Node.js only.
 //   paths    every repository path README.md, DEMO_SCRIPT.md, tests/README.md and vici/README.md name
 //            (in backticks or as a relative link) exists
-//   release  README.md names version 2.0.0, as js/config.js does, and links the live site
+//   release  README.md names version 3.0.0, as js/config.js does, and links the live site
 //   script   DEMO_SCRIPT.md walks the guide's talk track: the same five steps in the same order, the
 //            same actions to press, the same five minutes
 //   suites   tests/README.md names every suite tests/run-all.mjs runs, and nothing it does not
@@ -31,7 +31,7 @@ for (const [doc, base] of [["README.md", ""], ["DEMO_SCRIPT.md", ""], ["tests/RE
 // The release.
 const version = (read("js/config.js").match(/\bversion:\s*"([^"]+)"/) || [])[1];
 const readme = read("README.md");
-check(version === "2.0.0" && new RegExp(`Version ${version.replace(/\./g, "\\.")}\\b`).test(readme), `README.md names version ${version}, as js/config.js does`);
+check(version === "3.0.0" && new RegExp(`Version ${version.replace(/\./g, "\\.")}\\b`).test(readme), `README.md names version ${version}, as js/config.js does`);
 check(readme.includes("https://victorpflueger.github.io/physicalAI-scheduler/"), "README.md links the live site");
 
 // The demo script walks the guide's talk track.

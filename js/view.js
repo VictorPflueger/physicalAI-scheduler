@@ -12,6 +12,50 @@ import { DRAFT_LABEL } from "./drafts.js";
 import { int } from "./format.js";
 
 const $ = (id) => document.getElementById(id);
+/** Exhibit n.2's caption after the step's name. */
+const STORY_CAPTION = { spot: "the lead, and what the agent does first", check: "what every channel says, against the source", calculate: "who would act on wrong information", propose: "three responses next to doing nothing", prepare: "the drafts, the summary and the decision log" };
+
+/**
+ * The claim over the screen: one sentence on what the step shows, its figure under the highlighter, and
+ * Exhibit n.1's caption and number. alert: the run's alert, once the agent has raised it.
+ */
+export function renderClaim(view, at, { scenario, alert, mode }) {
+  const step = view.steps[at];
+  const claim = $("claim");
+  const { before, mark, after } = claimOf(step, { scenario, alert, mode });
+  const m = document.createElement("mark");
+  m.textContent = mark;
+  claim.replaceChildren(...[before, mark ? m : null, after].filter(Boolean));
+  $("stage-no").textContent = `Exhibit ${at + 1}.1`;
+  // Where the person decides, the story takes the wider column, so every option shows in full.
+  document.body.dataset.step = step.id;
+  // Until the decision the exhibit's point is the gap between the source and the channels; from Propose on,
+  // what passengers are told.
+  const deciding = at >= 3;
+  $("stage-title").textContent = deciding ? "What passengers are told, against the source" : "The source, the AI translator and what passengers are told";
+}
+
+
+/**
+ * The claim's three parts: the words before the figure, the figure, the words after. Spot names the lead,
+ * Check the sources that confirm it; the other steps say their title and mark its figure.
+ */
+export function claimOf(step, { scenario, alert, mode } = {}) {
+  if (step.id === "spot") {
+    const t = plain(scenario?.title || "A lead");
+    return { before: "", mark: t, after: mode === "live" ? ": Claude checks the lead." : ": is the lead true?" };
+  }
+  if (step.id === "check" && alert) {
+    const n = (alert.sources || []).length;
+    if (alert.basis === "what_if") return { before: "A what-if: ", mark: "not confirmed", after: " by the sources, so the agent says so." };
+    if (n) return { before: "The lead is true: ", mark: `${words(n)} sources`, after: " confirm it." };
+  }
+  // The claim names one figure: "and aligns every channel" stays in the option's row.
+  const title = String(step.title || "").replace(/ and aligns every channel$/, "");
+  const fig = /(\d[\d,.]*(?:\s(?:of\s\d[\d,.]*\s)?(?:passengers?|min|drafts?|trains?|misinformed))?|\b(?:One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten) (?:drafts?|passengers?|trains?)\b)/.exec(title);
+  if (!fig) return { before: "", mark: title, after: "" };
+  return { before: title.slice(0, fig.index), mark: fig[0], after: `${title.slice(fig.index + fig[0].length)}.`.replace(/\.\.$/, ".") };
+}
 /** What a guardrail refused, by the agent's own step. */
 const REFUSED = { ui_draft_action: "A draft was refused", ui_report_alert: "An alert was refused", ui_propose_options: "The options were refused", ui_final_report: "The summary was refused", ui_mark_mirror: "A mark was refused" };
 /** The agent's labels, bold at the start of a paragraph: "Revised: …". */
@@ -20,8 +64,12 @@ const LABEL = /^(Lead|Finding|Hypothesis|First estimate|Check|Confirmed|Not conf
 /** Draws one step into the story panel. handlers: { decide(optionId, decision), decideDraft(id, decision) }. */
 export function renderStory(r, view, at, { scenario, model, mode, handlers }) {
   const step = view.steps[at];
-  $("story-title").textContent = step.title;
+  $("story-no").textContent = `Exhibit ${at + 1}.2`;
+  $("story-title").textContent = `${step.label}: ${STORY_CAPTION[step.id]}`;
   $("story-lead").textContent = step.lead;
+  $("story").dataset.waits = String(!!step.waits);
+  // Two panels, and one sentence on how they relate, said once, at the first step.
+  $("relation").hidden = at !== 0;
   $("story-card").replaceChildren(...card(r, view, at, { scenario, handlers }));
   $("agent-note").textContent = mode === "live" ? "Claude, live on your key. You are interacting with an AI system" : "replayed, not live";
   $("agent-words").replaceChildren(...agentWords(r, at, { model, mode }));
@@ -140,8 +188,8 @@ function optionRow(r, o, hd) {
   else if (state === "rejected") actions = h("span", { class: "option-tag" }, "Rejected");
   else if (state === "passed") actions = h("span", { class: "option-tag" }, "Not chosen");
   else actions = h("div", { class: "option-actions" },
-    h("button", { type: "button", class: "vc-button vc-button--secondary", dataset: { option: o.id, action: "approve" }, on: { click: () => hd.decide(o.id, "approved") } }, icon("check"), isBase ? "Accept the risk" : "Approve"),
-    isBase ? null : h("button", { type: "button", class: "vc-button vc-button--ghost", dataset: { option: o.id, action: "reject" }, on: { click: () => hd.decide(o.id, "rejected") } }, "Reject"));
+    h("button", { type: "button", class: "vc-button vc-button--secondary vc-button--sm", dataset: { option: o.id, action: "approve" }, on: { click: () => hd.decide(o.id, "approved") } }, icon("check"), isBase ? "Accept the risk" : "Approve"),
+    isBase ? null : h("button", { type: "button", class: "vc-button vc-button--ghost vc-button--sm", dataset: { option: o.id, action: "reject" }, on: { click: () => hd.decide(o.id, "rejected") } }, "Reject"));
   return h("li", { class: "option", dataset: { option: o.id, recommended: String(!!o.recommended), state } },
     h("span", { class: "option-letter", "aria-hidden": "true" }, o.letter),
     h("div", { class: "option-body" },
@@ -155,8 +203,8 @@ function draftRow(d, hd) {
   const status = d.status === "approved" ? h("span", { class: "draft-status" }, icon("check"), " Approved, not published")
     : d.status === "rejected" ? h("span", { class: "draft-status" }, "Rejected")
       : h("span", { class: "draft-actions" },
-        h("button", { type: "button", class: "vc-button vc-button--secondary", dataset: { draft: d.action_id, action: "approve" }, on: { click: () => hd.decideDraft(d.action_id, "approved") } }, "Approve"),
-        h("button", { type: "button", class: "vc-button vc-button--ghost", dataset: { draft: d.action_id, action: "reject" }, on: { click: () => hd.decideDraft(d.action_id, "rejected") } }, "Reject"));
+        h("button", { type: "button", class: "vc-button vc-button--secondary vc-button--sm", dataset: { draft: d.action_id, action: "approve" }, on: { click: () => hd.decideDraft(d.action_id, "approved") } }, "Approve"),
+        h("button", { type: "button", class: "vc-button vc-button--ghost vc-button--sm", dataset: { draft: d.action_id, action: "reject" }, on: { click: () => hd.decideDraft(d.action_id, "rejected") } }, "Reject"));
   const kind = DRAFT_LABEL[d.type] || "Draft";
   return h("li", { class: "draft", dataset: { status: d.status } },
     h("div", { class: "draft-head" }, icon(d.type === "passenger_message" ? "megaphone" : d.type === "memo" ? "memo" : "mail"),

@@ -1,11 +1,11 @@
 // A live run in Chromium against a scripted stand-in for Anthropic's API (tests/lib/fake-claude.mjs),
 // which streams real server-sent events and checks every request against the rules the live agent
 // must follow. No real key and no real model; the app is served from this folder. Cases:
-//   full     ICE 618 end to end on the presenter: the key is checked (free, no tokens), the dialog
-//            closes, the header says LIVE and the page says it is an AI; Claude's steps unlock as it
+//   full     ICE 618 end to end on the presenter: the key and the acknowledgement, the key is checked
+//            (free, no tokens), the dialog closes, the band says LIVE and the page says it is an AI; Claude's steps unlock as it
 //            reaches them and the page follows; the alert is confirmed by the sensors; the engine's
 //            figures reach the tiles and the options; option B rejected, option A approved from the
-//            Your turn bar; a draft that quotes a time no tool returned is refused in view; one draft
+//            decision bar; a draft that quotes a time no tool returned is refused in view; one draft
 //            approved, one rejected; the summary; the session cost measured from the usage, to the
 //            cent; a retry after an overloaded API in view; nothing requested but api.anthropic.com
 //   stop     Stop the live run while a model call is in flight: the bar says why, and nothing of the
@@ -69,18 +69,21 @@ async function newPage(fake, { models = "ok", width = 1920, height = 1080 } = {}
   return { context, page, log };
 }
 
-/** Start agent → the live card → the key → Check key and start. */
+/** Run it live → the dialog → the key and the acknowledgement → start. */
 async function startLive(page, key = KEY) {
   await page.click("#start");
-  await page.waitForSelector("#start-dialog[open]");
+  await page.waitForSelector("#live-dialog[open]");
   await page.fill("#key-input", key);
+  if (!(await page.isChecked("#live-ack"))) await page.check("#live-ack");
   await page.click("#start-live");
 }
+/** The decision bar's words: its title and its sentence. */
+const barText = () => `${document.getElementById("turn-title").textContent.trim()}. ${document.getElementById("turn-text").textContent.trim()}`;
 const words = (page) => page.$eval("#agent-words", (e) => e.innerText.replace(/\s+/g, " ").trim());
 const bar = (page) => page.evaluate(() => ({
-  tone: document.getElementById("move").dataset.tone,
-  text: document.getElementById("move-text").textContent.replace(/\s+/g, " ").trim(),
-  buttons: [...document.querySelectorAll("#move-actions button")].map((b) => `${b.id}${b.classList.contains("vc-attention") ? "*" : ""}`)
+  tone: document.getElementById("turn").dataset.tone,
+  text: `${document.getElementById("turn-title").textContent.trim()}. ${document.getElementById("turn-text").textContent.replace(/\s+/g, " ").trim()}`,
+  buttons: [...document.querySelectorAll("#turn-actions button")].map((b) => `${b.id}${b.classList.contains("vc-attention") ? "*" : ""}`)
 }));
 const tile = (page, name) => page.$eval(`[data-vc-kpi="${name}"]`, (t) => {
   const v = t.querySelector(".kpi-value");
@@ -234,10 +237,11 @@ if (wanted("full")) {
       new MutationObserver(() => { const t = v.textContent.replace(/\s+/g, " ").trim(); if (window.__pax.at(-1) !== t) window.__pax.push(t); }).observe(v, { childList: true, subtree: true, characterData: true });
     });
     await startLive(page);
-    await page.waitForSelector("#start-dialog", { state: "hidden", timeout: 8000 });
+    await page.waitForSelector("#live-dialog", { state: "hidden", timeout: 8000 });
     c.mode = (await page.textContent("#mode-text")).trim();
-    c.playHidden = await page.$eval("#play", (b) => b.hidden);
-    await page.waitForFunction(() => /Claude is working/.test(document.getElementById("move-text").textContent), null, { timeout: 8000 });
+    c.playHidden = await page.evaluate(() => !document.querySelector("#play") && getComputedStyle(document.getElementById("start")).display === "none");
+    c.footNotice = await page.evaluate(() => { const n = document.querySelector(".vc-screen__foot .ai-notice"); const r = n?.getBoundingClientRect(); return !!r && r.width > 0 && r.bottom <= innerHeight + 1 ? n.textContent.trim() : null; });
+    await page.waitForFunction(() => /Claude is working/.test(document.getElementById("turn-title").textContent), null, { timeout: 8000 });
     c.working = await bar(page);
     c.agentNote = (await page.textContent("#agent-note")).trim();
     c.tip = (await page.textContent("#tip-mode")).trim();
@@ -261,15 +265,15 @@ if (wanted("full")) {
     await page.click('.option[data-option="V2"] [data-action="reject"]');
     await page.waitForFunction(() => document.querySelector('.option[data-option="V2"]')?.dataset.state === "rejected", null, { timeout: 8000 });
     await page.waitForFunction(() => /Option B rejected/.test(document.getElementById("agent-words").innerText), null, { timeout: 15000 });
-    await page.waitForSelector("#move-actions #approve", { timeout: 15000 });
+    await page.waitForSelector("#turn-actions #approve", { timeout: 15000 });
     c.barAfterReject = await bar(page);
-    await page.click("#move-actions #approve");
+    await page.click("#turn-actions #approve");
     await page.waitForTimeout(400);
     c.paxAfter = await tile(page, "Misinformed passengers");
     c.firstAfter = await tile(page, "First passenger acts in");
-    c.clockAfter = await tile(page, "Detection → decision");
+    c.clockAfter = await tile(page, "Detection to decision");
     // The drafts: two wait, the refused one is in view.
-    await page.waitForFunction(() => document.querySelectorAll('.draft[data-status="pending"]').length === 2 && document.getElementById("move-actions").querySelector("#approve-drafts"), null, { timeout: 30000 });
+    await page.waitForFunction(() => document.querySelectorAll('.draft[data-status="pending"]').length === 2 && document.getElementById("turn-actions").querySelector("#approve-drafts"), null, { timeout: 30000 });
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(OUT, "L3-live-drafts.png") });
     c.step5 = await page.$eval('#steps [aria-current="step"]', (b) => b.closest("li").dataset.step);
@@ -280,7 +284,7 @@ if (wanted("full")) {
     await page.click('.draft[data-status="pending"] [data-action="approve"] >> nth=0');
     await page.waitForTimeout(200);
     await page.click('.draft[data-status="pending"] [data-action="reject"] >> nth=-1');
-    await page.waitForFunction(() => /^Done\./.test(document.getElementById("move-text").textContent.trim()), null, { timeout: 30000 });
+    await page.waitForFunction(() => document.getElementById("turn").dataset.tone === "done", null, { timeout: 30000 });
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(OUT, "L4-live-done.png") });
     c.done = await bar(page);
@@ -303,8 +307,8 @@ if (wanted("full")) {
     c.barAtFail = await bar(page).catch(() => null);
   }
   await finish("full: ICE 618 from the key to the summary", t, fake, c, (x) => [
-    [x.mode === "LIVE" && x.playHidden, `the header says LIVE and Play steps aside (got ${x.mode}, Play hidden ${x.playHidden})`],
-    [/You are interacting with an AI system/.test(x.working?.text || "") && /You are interacting with an AI system/.test(x.agentNote || "") && /You are interacting with an AI system/.test(x.tip || ""), `while Claude works, the bar, the agent's words and the mode tag say it is an AI (got "${x.working?.text}")`],
+    [x.mode === "LIVE" && x.playHidden, `the band says LIVE, there is no Play and Run it live steps aside (got ${x.mode}, ${x.playHidden})`],
+    [x.footNotice === "You are interacting with an AI system" && /You are interacting with an AI system/.test(x.agentNote || "") && /You are interacting with an AI system/.test(x.tip || ""), `while Claude works, the foot's AI tag, the agent's words and the mode tag say it is an AI (got "${x.footNotice}")`],
     [x.working?.buttons?.includes("stop"), `the bar offers Stop the live run while Claude works (got ${x.working?.buttons})`],
     [x.step === "propose", `the page followed Claude to step 4 (got ${x.step})`],
     [JSON.stringify(x.optionRows) === JSON.stringify(["V1:7", "V2:15", "V3:72", "baseline:312"]), `the options carry the engine's figures (got ${JSON.stringify(x.optionRows)})`],
@@ -342,17 +346,17 @@ if (wanted("stop")) {
   try {
     await startLive(page);
     await page.waitForFunction(() => document.querySelectorAll("#agent-words .did").length > 0, null, { timeout: 15000 });
-    await page.waitForSelector("#move-actions #stop", { timeout: 5000 });
+    await page.waitForSelector("#turn-actions #stop", { timeout: 5000 });
     await page.waitForTimeout(300);
     const at = fake.requests.length;
-    await page.click("#move-actions #stop");
-    await page.waitForFunction(() => /stopped/.test(document.getElementById("move-text").textContent), null, { timeout: 5000 });
+    await page.click("#turn-actions #stop");
+    await page.waitForFunction(() => /stopped/.test(document.getElementById("turn-title").textContent + document.getElementById("turn-text").textContent), null, { timeout: 5000 });
     c.bar = await bar(page);
     await page.waitForTimeout(3500);
     c.requestsAfter = fake.requests.length - at;
     c.late = await page.evaluate(() => /must never appear/.test(document.body.innerText));
     c.barLater = await bar(page);
-    await page.click("#move-actions #back");
+    await page.click("#turn-actions #back");
     await page.waitForFunction(() => document.getElementById("mode-text").textContent === "SIMULATION", null, { timeout: 15000 });
     c.back = (await page.textContent("#mode-text")).trim();
   } catch (e) { c.FAILED = String(e.message).split("\n")[0]; await page.screenshot({ path: path.join(OUT, "L-stop-fail.png") }).catch(() => {}); }
@@ -373,17 +377,17 @@ if (wanted("badkey")) {
       await startLive(page);
       await page.waitForSelector("#key-error:not([hidden])", { timeout: 8000 });
       c.error = (await page.textContent("#key-error")).trim();
-      c.open = await page.$eval("#start-dialog", (d) => d.open);
+      c.open = await page.$eval("#live-dialog", (d) => d.open);
       c.mode = (await page.textContent("#mode-text")).trim();
       c.calls = t.log.anthropic.filter((x) => /messages/.test(x)).length;
       await page.fill("#key-input", "not-a-key");
-      await page.click("#start-live");
       await page.waitForTimeout(200);
+      c.shapeBlocked = await page.$eval("#start-live", (b) => b.disabled);
       c.shape = (await page.textContent("#key-error")).trim();
     } catch (e) { c.FAILED = String(e.message).split("\n")[0]; }
     await finish("badkey: the check rejects the key", t, null, c, (x) => [
       [/Anthropic rejected this key \(401\)/.test(x.error || "") && x.open && x.mode === "SIMULATION" && x.calls === 0, `the dialog says why and stays open; no run starts (got "${x.error}")`],
-      [/doesn't look like an Anthropic API key/.test(x.shape || ""), `a key of the wrong shape is refused before any request (got "${x.shape}")`]
+      [/doesn't look like an Anthropic API key/.test(x.shape || "") && x.shapeBlocked, `a key of the wrong shape is refused as it is typed, its start button off, before any request (got "${x.shape}")`]
     ]);
   }
   {
@@ -394,7 +398,7 @@ if (wanted("badkey")) {
     const c = {};
     try {
       await startLive(page);
-      await page.waitForFunction(() => /stopped/.test(document.getElementById("move-text").textContent), null, { timeout: 20000 });
+      await page.waitForFunction(() => /stopped/.test(document.getElementById("turn-title").textContent + document.getElementById("turn-text").textContent), null, { timeout: 20000 });
       c.bar = await bar(page);
       c.words = await words(page);
       c.keyGone = await page.evaluate(() => !Object.keys(sessionStorage).some((k) => (sessionStorage.getItem(k) || "").startsWith("sk-ant-")));

@@ -4,7 +4,7 @@
 //            screen on a phone (Vici's script prints GUIDE BEHAVIOUR OK)
 //   opening  the guide opens by itself in a fresh tab and again in a second new tab, stays shut on a
 //            reload, stays shut with ?guide=0 and opens on the talk track with ?guide=present; the story
-//            waits behind it and plays when it closes; How it works has a row for every key figure and
+//            waits behind it and, when it closes, waits on Spot for the person (nothing plays); How it works has a row for every key figure and
 //            the talk track ends with five timed steps; every chapter fits a 1280 × 720 and a
 //            1366 × 768 window without scrolling, in both themes, the guide's footer in view
 // The fit check first proves itself on a planted chapter that does scroll.
@@ -75,13 +75,14 @@ try {
     const title = await first.$eval("#guide-title", (e) => e.textContent.trim());
     // Behind the guide the story waits: no Play, the clock at 0:00.
     await first.waitForTimeout(1500);
-    const waiting = await first.evaluate(() => ({ play: document.getElementById("play-text").textContent, clock: document.querySelector('[data-vc-kpi="Detection → decision"] .kpi-value').textContent.trim(), step: document.querySelector('#steps [aria-current="step"]')?.closest("li").dataset.step }));
+    const waiting = await first.evaluate(() => ({ play: !!document.querySelector("#play, #play-text"), clock: document.querySelector('[data-vc-kpi="Detection to decision"] .kpi-value').textContent.trim(), step: document.querySelector('#steps [aria-current="step"]')?.closest("li").dataset.step }));
     check(opened && title === "How the prototype works", `a fresh tab opens "${title}" by itself`);
-    check(waiting.play === "Play" && waiting.clock === "0:00" && waiting.step === "spot", `the story waits behind the guide (${JSON.stringify(waiting)})`);
+    check(!waiting.play && waiting.clock === "0:00" && waiting.step === "spot", `the story waits behind the guide (${JSON.stringify(waiting)})`);
     await first.keyboard.press("Escape");
     await first.waitForTimeout(600);
-    const playing = await first.evaluate(() => ({ open: document.getElementById("guide").open, play: document.getElementById("play-text").textContent, bar: document.getElementById("move-text").textContent.trim() }));
-    check(!playing.open && playing.play === "Pause" && /^Playing\./.test(playing.bar), `closing the guide plays the story (${JSON.stringify(playing)})`);
+    await first.waitForTimeout(2500);
+    const after = await first.evaluate(() => ({ open: document.getElementById("guide").open, step: document.querySelector('#steps [aria-current="step"]')?.closest("li").dataset.step, next: document.querySelector("#turn-actions #next")?.textContent.trim(), clock: document.querySelector('[data-vc-kpi="Detection to decision"] .kpi-value').textContent.trim() }));
+    check(!after.open && after.step === "spot" && after.next === "Next: Check" && after.clock !== "0:00", `closing the guide starts the clock and leaves Spot waiting for the person's Next (${JSON.stringify(after)})`);
     await first.reload();
     await ready(first);
     await first.waitForTimeout(400);

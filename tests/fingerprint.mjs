@@ -26,13 +26,34 @@ const rootArg = process.argv.find((a) => a.startsWith("--root="));
 const ROOT = rootArg ? path.resolve(rootArg.slice("--root=".length)) : APP_ROOT;
 const UNCHANGED = [
   "js/agent.js", "js/align_data.js", "js/anthropic.js", "js/audit.js", "js/clock.js", "js/cost.js", "js/drafts.js",
-  "js/events.js", "js/facts.js", "js/format.js", "js/guards.js", "js/keystore.js", "js/labels.js", "js/ops.js",
+  "js/events.js", "js/facts.js", "js/format.js", "js/guards.js", "js/labels.js", "js/ops.js",
   "js/payoff.js", "js/prompt.js", "js/run_facts.js", "js/sim_check.js", "js/sim_vars.js", "js/simulation.js",
-  "js/sse.js", "js/summaries.js", "js/sync.js", "js/theme.js", "js/tool_plain.js", "js/tools.js", "js/world.js",
+  "js/sse.js", "js/summaries.js", "js/sync.js", "js/tool_plain.js", "js/tools.js", "js/world.js",
   "js/world_check.js",
   "data/world.js", "data/scenarios.js", "data/reference_cases.js", "data/sim_runs.js",
   "tools/build_world.mjs", "tools/check_world.mjs"
 ];
+// Two of 1.4.0's files change in 3.0.0 because Vici 2.0's rule "Nothing is kept" lets no prototype keep what a
+// person entered in the browser's storage. Neither touches the case; each is held to what it must still be.
+//   js/keystore.js  the same exports, with the key in one variable of the module instead of sessionStorage
+//   js/theme.js     gone: Vici's own vici/dist/vici-theme.js sets the theme before the page is drawn
+const CHANGED_FOR_VICI = {
+  "js/keystore.js": () => {
+    const src = read("js/keystore.js");
+    const names = [...src.matchAll(/^export function (\w+)/gm)].map((m) => m[1]).sort().join(",");
+    const want = "forgetKey,getKey,hasKey,looksLikeKey,maskKey,redactSecrets,setKey";
+    if (names !== want) return `exports ${names}, not 1.4.0's ${want}`;
+    if (/\b(sessionStorage|localStorage|indexedDB|document\.cookie|caches)\b/.test(src.replace(/\/\/.*$/gm, ""))) return "still uses the browser's storage";
+    return null;
+  },
+  "js/theme.js": () => {
+    let gone = false;
+    try { read("js/theme.js"); } catch { gone = true; }
+    if (!gone) return "is still there";
+    if (!/<script src="vici\/dist\/vici-theme\.js"><\/script>/.test(read("index.html"))) return "is gone, but index.html doesn't load vici/dist/vici-theme.js in its place";
+    return null;
+  }
+};
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const read = (f) => readFileSync(path.join(ROOT, f), "utf8");
 const maskVersion = (s) => s.replace(/(\bversion:\s*")[^"]*(")/, "$1…$2");
@@ -142,7 +163,10 @@ if (process.argv.includes("--write")) {
 
 const then = JSON.parse(readFileSync(FIXTURE, "utf8"));
 const diffs = [];
-for (const [f, h] of Object.entries(then.files)) if (now.files[f] !== h) diffs.push(`file changed or missing: ${f}`);
+for (const [f, h] of Object.entries(then.files)) {
+  if (CHANGED_FOR_VICI[f]) { const why = CHANGED_FOR_VICI[f](); if (why) diffs.push(`${f}, changed for Vici 2.0, ${why}`); continue; }
+  if (now.files[f] !== h) diffs.push(`file changed or missing: ${f}`);
+}
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 for (const [k, v] of Object.entries(then.paths || {})) if (!same(now.paths[k], v)) diffs.push(`path ${k}: ${JSON.stringify(now.paths[k])} is not ${JSON.stringify(v)}`);
 for (const k of Object.keys(now.paths)) if (!(k in (then.paths || {}))) diffs.push(`path ${k} is not in the fixture`);
@@ -157,5 +181,5 @@ if (diffs.length) {
   for (const d of diffs.slice(0, 30)) console.log(`  - ${d}`);
   process.exit(1);
 }
-console.log(`${Object.keys(then.files).length} files byte-identical to 1.4.0 (${then.commit.slice(0, 7)}), and ${Object.keys(then.paths).length} decision paths of the seven scenarios with 1.4.0's figures.`);
+console.log(`${Object.keys(then.files).length - Object.keys(CHANGED_FOR_VICI).length} files byte-identical to 1.4.0 and ${Object.keys(CHANGED_FOR_VICI).length} changed only as Vici 2.0 asks (${then.commit.slice(0, 7)}), and ${Object.keys(then.paths).length} decision paths of the seven scenarios with 1.4.0's figures.`);
 console.log("FINGERPRINT OK");

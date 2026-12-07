@@ -1,6 +1,6 @@
 // The shell's key functions (js/shell.js imports them from here, as in Navigator) on the Timetable
-// Translator's own key store and client: the key stays in this tab's session storage under the app's
-// own name (js/keystore.js) and goes only to api.anthropic.com (js/anthropic.js), where the live agent
+// Translator's own key store and client: the key stays in this tab's memory (js/keystore.js)
+// and goes only to api.anthropic.com (js/anthropic.js), where the live agent
 // reads it. checkKey makes the free check, which uses no tokens, and says in a sentence what went wrong.
 
 import { checkKey as probe } from "./anthropic.js";

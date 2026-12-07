@@ -32,6 +32,8 @@ const TERMS = (list ? list.text.split(/\r?\n/) : [])
   });
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b/g; // not "playwright@1.56.0"
 const ALLOWED_EMAIL = new Set([]);
+// Addresses at the domains reserved for examples (RFC 2606), such as Vici's starters' hello@example.com, are nobody's.
+const EXAMPLE_DOMAIN = /@example\.(com|org|net)$/i;
 const BINARY = /\.(woff2|png|jpe?g|gif|ico|pdf)$/i;
 
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: APP_ROOT, encoding: "utf8" })
@@ -46,7 +48,7 @@ for (const f of files) {
     if (i >= 0) problems.push(`${f}:${i + 1} names ${what}`);
   }
   for (const m of text.matchAll(EMAIL)) {
-    if (ALLOWED_EMAIL.has(m[0].toLowerCase())) continue;
+    if (ALLOWED_EMAIL.has(m[0].toLowerCase()) || EXAMPLE_DOMAIN.test(m[0])) continue;
     const line = text.slice(0, m.index).split("\n").length;
     problems.push(`${f}:${line} carries an e-mail address`);
   }
