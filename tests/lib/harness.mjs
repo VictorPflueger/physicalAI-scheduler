@@ -31,7 +31,7 @@ export const CORS = { "access-control-allow-origin": "*", "access-control-expose
 /** The windows the layout is tested in: a 1080p projector, a 1366 laptop, a 1280 × 720 screen share. */
 export const VIEWPORTS = [[1920, 1080], [1366, 768], [1280, 720]];
 export const STEP_IDS = ["spot", "check", "calculate", "propose", "prepare"];
-export const KPI_NAMES = ["Misinformed passengers", "First passenger acts in", "Detection → decision", "Session cost"];
+export const KPI_NAMES = ["Misinformed passengers", "First passenger acts in", "Detection to decision", "Session cost"];
 /** The scenario the page opens on, and the six one menu away. */
 export const DEFAULT_SCENARIO = "SC-PLATFORM";
 

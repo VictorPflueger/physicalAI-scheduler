@@ -32,7 +32,6 @@ export const words = (n) => WORDS[n] ?? int(n);
 export const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const minutes = (m) => (m === null || m === undefined ? "none within three hours" : `${int(m)} min`);
 const passengers = (n) => `${int(n)} ${n === 1 ? "passenger" : "passengers"}`;
-const textWords = (s) => String(s || "").split(/\s+/).filter(Boolean).length;
 
 /** What part of the data a first estimate counted, for its value: "on 1 of 4 channels", or "so far". */
 function partOf(result) {
@@ -61,8 +60,7 @@ export function offered(r) {
 
 /**
  * The five steps as the page shows them now. scenario: the scenario played; mode: "simulation" or
- * "live". Each step: { id, label, hint, title, lead, ready, waits, turn, read } where read is how long
- * Play stays on it (the time to read its title and lead, 7 to 14 seconds).
+ * "live". Each step: { id, label, hint, title, lead, ready, waits, turn }.
  */
 export function story(r, { scenario, mode = "simulation" } = {}) {
   const train = scenario?.train_id || null;
@@ -96,7 +94,6 @@ export function story(r, { scenario, mode = "simulation" } = {}) {
     train
   }));
   for (const s of steps) {
-    s.read = Math.min(14000, Math.max(7000, 3000 + 230 * textWords(`${s.title} ${s.lead}`)));
     s.turn = s.waits ? turn(s.id) : null;
   }
   return { steps, first, last: f, approved: opt, recommended: rec, baseline: base, waits };
@@ -105,9 +102,8 @@ export function story(r, { scenario, mode = "simulation" } = {}) {
     if (id === "propose") {
       const o = offered(r);
       if (!o) return { text: "Approve one of the options above, or accept the risk.", action: null };
-      const aligned = o.time_to_sync_min !== null && o.time_to_sync_min !== undefined ? `, every channel aligned after ${int(o.time_to_sync_min)} min` : "";
       const lead = o.recommended ? `The agent recommends option ${o.letter}` : `Option ${o.letter} leaves the fewest misinformed`;
-      return { text: `${lead}: ${int(o.misinformed_pax)} instead of ${int(base?.misinformed_pax ?? 0)} misinformed${aligned}. Approve it, or choose another option above.`, action: { id: "approve", label: `Approve option ${o.letter}`, option: o.id } };
+      return { text: `${lead}: ${int(o.misinformed_pax)} instead of ${int(base?.misinformed_pax ?? 0)} misinformed.`, action: { id: "approve", label: `Approve option ${o.letter}`, option: o.id } };
     }
     const n = pending.length;
     return {
@@ -172,8 +168,8 @@ export function keyFigures(r, { mode = "simulation", estimate = null, model = "S
     }
   }
   out.cost = mode === "live"
-    ? { value: eurCents(r.cost?.eur || 0), note: `measured, Claude ${model}` }
-    : { value: estimate === null ? "…" : `≈ ${eurCents(estimate)}`, note: "estimated for a live run" };
+    ? { label: "Session cost", value: eurCents(r.cost?.eur || 0), note: `measured, Claude ${model}` }
+    : { label: "A live run would cost", value: estimate === null ? "…" : `≈ ${eurCents(estimate)}`, note: "this replay: €0" };
   return out;
 }
 

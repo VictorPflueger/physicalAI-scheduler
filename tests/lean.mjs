@@ -7,7 +7,7 @@
 //   network  one module makes requests: js/anthropic.js, in a live run; no module or page names
 //            another host to call, and the page links nowhere but the byline and Anthropic's console
 //   policy   the page connects to api.anthropic.com only, and loads everything else from the site
-//   docs     README.md at most 900 words, DEMO_SCRIPT.md at most 700; DESIGN.md, DATA_SOURCES.md,
+//   docs     README.md at most 900 words, DEMO_SCRIPT.md at most 700; DATA_SOURCES.md,
 //            REVIEW.md and TECH_NOTES.md live in the git history
 //   page     nothing of 1.4.0's console is left: no control bar (Live sweep, model, replay speed,
 //            Abort, Reset, Diagnostics), no console replay, no drawer (Options, Outbox, Audit), no mirror
@@ -45,8 +45,10 @@ const policyProblems = (html) => {
 };
 const hostsIn = (text) => [...text.matchAll(HOSTS)].map((m) => m[1].toLowerCase()).filter((h) => !CALLED.has(h) && !LINKS.has(h) && h !== "www.w3.org");
 /** Links in the page to anything but the byline's two addresses (its own repository among them). */
+// The live dialog's "Get a key" link goes to Anthropic's console, the same address js/config.js names.
+const KEYS_URL = (read("js/config.js").match(/consoleKeysUrl:\s*"([^"]+)"/) || [])[1];
 const strayLinks = (html) => [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1])
-  .filter((href) => !["https://www.linkedin.com/in/victorpflueger", "https://victorpflueger.github.io/VIP/index.html"].includes(href) && !href.startsWith("#"));
+  .filter((href) => !["https://www.linkedin.com/in/victorpflueger", "https://victorpflueger.github.io/VIP/index.html", KEYS_URL].includes(href) && !href.startsWith("#"));
 
 // ---- the rules catch what they are for ----------------------------------------------------------------
 check(NET.test(code('const r = await fetch("https://api.open-meteo.com/v1/forecast");')) && !NET.test(code("// reads fetch() bodies\nconst fetched = items.filter(Boolean);")), "control: the network pattern catches a request, and passes a comment and ordinary code");
@@ -75,7 +77,7 @@ check(!hosts.length, `network: no module or page names a host to call but Anthro
 const p = policyProblems(read("index.html"));
 check(!p.length, `policy: the page connects to api.anthropic.com only and loads everything from itself${p.length ? `; ${p.join("; ")}` : ""}`);
 const stray = strayLinks(read("index.html"));
-check(!stray.length, `links: the page links to the byline's LinkedIn and website only, not to its own repository${stray.length ? `; found ${stray.join(", ")}` : ""}`);
+check(!stray.length, `links: the page links to the byline's LinkedIn and website and to Anthropic's console for a key only, not to its own repository${stray.length ? `; found ${stray.join(", ")}` : ""}`);
 const repoNamed = js.filter((f) => /github\.com\/VictorPflueger\/physicalAI-scheduler/i.test(read(`js/${f}`)));
 check(!repoNamed.length, `links: no module writes a link to the repository${repoNamed.length ? `; found in ${repoNamed.join(", ")}` : ""}`);
 
@@ -83,8 +85,9 @@ check(!repoNamed.length, `links: no module writes a link to the repository${repo
 const count = (f) => (existsSync(path.join(APP_ROOT, f)) ? words(read(f)) : Infinity);
 check(count("README.md") <= LIMITS.readmeWords, `docs: README.md has ${count("README.md")} words, at most ${LIMITS.readmeWords}`);
 check(count("DEMO_SCRIPT.md") <= LIMITS.scriptWords, `docs: DEMO_SCRIPT.md has ${count("DEMO_SCRIPT.md")} words, at most ${LIMITS.scriptWords}`);
-const gone = ["DESIGN.md", "DATA_SOURCES.md", "REVIEW.md", "TECH_NOTES.md", "PLAN.md"].filter((f) => existsSync(path.join(APP_ROOT, f)));
-check(!gone.length, `docs: DESIGN.md, DATA_SOURCES.md, REVIEW.md and TECH_NOTES.md live in the git history${gone.length ? ` (still here: ${gone.join(", ")})` : ""}`);
+// DESIGN.md is back in 3.0.0, describing the Vici 2.0 page as it ships; 1.4.0's other notes stay in the history.
+const gone = ["DATA_SOURCES.md", "REVIEW.md", "TECH_NOTES.md", "PLAN.md"].filter((f) => existsSync(path.join(APP_ROOT, f)));
+check(!gone.length, `docs: 1.4.0's DATA_SOURCES.md, REVIEW.md and TECH_NOTES.md live in the git history${gone.length ? ` (still here: ${gone.join(", ")})` : ""}`);
 const left = read("index.html").match(OLD_UI);
 check(!left, `page: nothing of 1.4.0's console is left${left ? ` (found ${left[0]})` : ""}`);
 const oldModules = ["console.js", "controls.js", "drawer.js", "outbox.js", "audit_panel.js", "options_panel.js", "diagnostics.js", "diagnostics_view.js", "mirror.js", "recorder.js", "intro.js"].filter((f) => js.includes(f));

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-vc-theme-default="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,9 +11,9 @@
   <meta name="description" content="The Timetable Translator shows an AI agent finding where railway passenger information contradicts the operational timetable, checking it against the track's sensors, counting who acts on the wrong information and drafting the fix for a person to approve. Fictional trains on real lines.">
   <title>Timetable Translator · Agentic AI prototype</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="vici/dist/vici.min.css">
+  <link rel="stylesheet" href="vici/dist/vici.css">
   <link rel="stylesheet" href="css/app.css">
-  <script src="js/theme.js"></script>
+  <script src="vici/dist/vici-theme.js"></script>
   <script src="vici/dist/vici.js" defer></script>
   <script src="data/world.js" defer></script>
   <script src="data/scenarios.js" defer></script>
@@ -21,131 +21,119 @@
   <script src="data/sim_runs.js" defer></script>
   <script type="module" src="js/main.js"></script>
 </head>
-<body class="app-shell">
-  <a class="vc-skip-link" href="#story">Skip to the story</a>
+<body class="vc-screen">
+  <a class="vc-skip-link" href="#main">Skip to the story</a>
 
-  <header class="app-header">
-    <div class="brand">
-      <span class="vc-cell vc-cell--lilac" aria-hidden="true"><span class="vc-icon vc-icon--clock"></span></span>
-      <span class="brand-name">Timetable Translator</span>
-    </div>
-
-    <div class="header-actions">
+  <header class="vc-header">
+    <div class="vc-header__inner">
+      <span class="vc-header__brand"><span class="vc-icon vc-icon--clock" aria-hidden="true"></span>Timetable Translator</span>
       <span class="vc-tooltip-anchor">
         <span class="vc-tag vc-tag--lg mode-tag" id="mode-tag" data-mode="simulation" tabindex="0" aria-describedby="tip-mode"><span id="mode-text">SIMULATION</span></span>
-        <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-mode">A replay of the agent's run through its own tools: the engine computes every figure and no model is called. Start agent offers a live run.</span>
+        <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-mode">A replay of the agent's run through its own tools: the engine computes every figure and no model is called.</span>
       </span>
-      <button type="button" class="vc-button vc-button--secondary" data-vc-guide-open="guide"><span class="vc-icon vc-icon--info" aria-hidden="true"></span>How it works</button>
-      <span class="vc-tooltip-anchor">
-        <button type="button" class="vc-icon-button" data-vc-theme-toggle aria-labelledby="tip-theme"><span class="vc-icon vc-icon--moon vc-when-light" aria-hidden="true"></span><span class="vc-icon vc-icon--sun vc-when-dark" aria-hidden="true"></span></button>
-        <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-theme">Dark or light theme</span>
-      </span>
-    </div>
-
-    <div class="kpis" role="group" aria-label="Key figures">
-      <div class="kpi vc-stat" data-vc-kpi="Misinformed passengers" data-tone="affected">
-        <p class="vc-stat__label">Misinformed passengers</p>
-        <p class="vc-stat__value kpi-value" data-fig="pax">312</p>
-        <p class="vc-stat__note kpi-note">if nothing is done</p>
-      </div>
-      <div class="kpi vc-stat" data-vc-kpi="First passenger acts in" data-tone="affected">
-        <p class="vc-stat__label">First passenger acts in</p>
-        <p class="vc-stat__value kpi-value" data-fig="first">14 min</p>
-        <p class="vc-stat__note kpi-note">at <span data-fig="first-where">Köln Hbf</span></p>
-      </div>
-      <div class="kpi vc-stat" data-vc-kpi="Detection → decision">
-        <p class="vc-stat__label">Detection → decision</p>
-        <p class="vc-stat__value kpi-value">0:00</p>
-        <p class="vc-stat__note kpi-note">starts with the lead</p>
-      </div>
-      <div class="kpi vc-stat" data-vc-kpi="Session cost">
-        <p class="vc-stat__label">Session cost</p>
-        <p class="vc-stat__value kpi-value">≈&nbsp;<span data-fig="estimate">€0.09</span></p>
-        <p class="vc-stat__note kpi-note">estimated for a live run</p>
+      <ol class="vc-stepper" id="steps" aria-label="The run">
+        <li class="vc-step" data-step="spot"><button type="button" class="vc-step__button"><span class="vc-step__marker">1</span><span class="vc-step__label">Spot</span></button></li>
+        <li class="vc-step" data-step="check"><button type="button" class="vc-step__button"><span class="vc-step__marker">2</span><span class="vc-step__label">Check</span></button></li>
+        <li class="vc-step" data-step="calculate"><button type="button" class="vc-step__button"><span class="vc-step__marker">3</span><span class="vc-step__label">Calculate</span></button></li>
+        <li class="vc-step" data-step="propose"><button type="button" class="vc-step__button"><span class="vc-step__marker">4</span><span class="vc-step__label">Propose</span></button></li>
+        <li class="vc-step" data-step="prepare"><button type="button" class="vc-step__button"><span class="vc-step__marker">5</span><span class="vc-step__label">Prepare</span></button></li>
+      </ol>
+      <div class="vc-header__actions">
+        <span class="scenario">
+          <button type="button" class="vc-button vc-button--secondary vc-button--sm scenario-button" id="scenario-button" aria-haspopup="menu" aria-expanded="false" aria-controls="scenario-menu"><span class="vc-visually-hidden">Scenario: </span><span id="scenario-name">Platform change</span><span class="vc-icon vc-icon--chevron-down" aria-hidden="true"></span></button>
+          <span class="vc-menu scenario-menu" id="scenario-menu" role="menu" aria-labelledby="scenario-button" hidden></span>
+        </span>
+        <button type="button" class="vc-button vc-button--secondary vc-button--sm" data-vc-guide-open="guide"><span class="vc-icon vc-icon--info" aria-hidden="true"></span>How it works</button>
+        <span class="vc-tooltip-anchor">
+          <button type="button" class="vc-icon-button" data-vc-theme-toggle aria-labelledby="tip-theme"><span class="vc-icon vc-icon--moon vc-when-light" aria-hidden="true"></span><span class="vc-icon vc-icon--sun vc-when-dark" aria-hidden="true"></span></button>
+          <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-theme">Dark or light theme</span>
+        </span>
       </div>
     </div>
   </header>
 
-  <div class="intro">
-    <p class="intro-text">An AI agent finds where passengers of fictional trains are told a wrong platform or time, and drafts the fix for your approval.</p>
-    <p class="vc-byline">
-      <span class="vc-byline__label">Built by</span>
-      <a class="vc-byline__person" href="https://www.linkedin.com/in/victorpflueger" rel="author noopener" target="_blank">
-        <span class="vc-avatar vc-avatar--xs"><img src="vici/assets/brand/portrait-96.jpg" alt="" width="96" height="96"></span>
-        <span class="vc-byline__name">Victor Pflüger</span>
-        <img class="vc-platform-mark" src="vici/assets/marks/linkedin.png" alt="" width="840" height="779">
-        <span class="vc-visually-hidden"> on LinkedIn (opens in a new tab)</span>
-      </a>
-      <span class="vc-tooltip-anchor">
-        <a class="vc-byline__icon" href="https://victorpflueger.github.io/VIP/index.html" rel="author noopener" target="_blank" aria-label="Victor Pflüger's website (opens in a new tab)"><span class="vc-icon vc-icon--globe-hex" aria-hidden="true"></span></a>
-        <span class="vc-tooltip vc-tooltip--bottom" aria-hidden="true">Website</span>
-      </span>
-    </p>
-  </div>
-
-  <nav class="talk-track" aria-label="Talk track">
-    <button type="button" class="vc-button vc-button--secondary play" id="play" data-state="play"><span class="vc-icon vc-icon--play" aria-hidden="true"></span><span id="play-text">Play</span></button>
-    <ol class="vc-stepper steps" id="steps">
-      <li class="vc-step" data-step="spot"><button type="button" class="vc-step__button"><span class="vc-step__marker" aria-hidden="true">1</span><span class="vc-step__label">Spot<span class="vc-step__hint">the lead</span></span></button></li>
-      <li class="vc-step" data-step="check"><button type="button" class="vc-step__button"><span class="vc-step__marker" aria-hidden="true">2</span><span class="vc-step__label">Check<span class="vc-step__hint">every channel</span></span></button></li>
-      <li class="vc-step" data-step="calculate"><button type="button" class="vc-step__button"><span class="vc-step__marker" aria-hidden="true">3</span><span class="vc-step__label">Calculate<span class="vc-step__hint">who is misled</span></span></button></li>
-      <li class="vc-step" data-step="propose"><button type="button" class="vc-step__button"><span class="vc-step__marker" aria-hidden="true">4</span><span class="vc-step__label">Propose<span class="vc-step__hint">your decision</span></span></button></li>
-      <li class="vc-step" data-step="prepare"><button type="button" class="vc-step__button"><span class="vc-step__marker" aria-hidden="true">5</span><span class="vc-step__label">Prepare<span class="vc-step__hint">the drafts</span></span></button></li>
-    </ol>
-    <div class="scenario">
-      <button type="button" class="vc-button vc-button--ghost scenario-button" id="scenario-button" aria-haspopup="menu" aria-expanded="false" aria-controls="scenario-menu"><span class="vc-visually-hidden">Scenario: </span><span id="scenario-name">Platform change</span><span class="vc-icon vc-icon--chevron-down" aria-hidden="true"></span></button>
-      <div class="vc-menu scenario-menu" id="scenario-menu" role="menu" aria-labelledby="scenario-button" hidden></div>
-    </div>
-    <button type="button" class="vc-button vc-button--secondary start" id="start" data-vc-live><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span>Start agent</button>
-    <span class="vc-tag vc-tag--feature ai-notice"><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span>You are interacting with an AI system</span>
-  </nav>
-
-  <p class="vc-visually-hidden" id="announce" aria-live="polite"></p>
-
-  <main class="workspace">
-    <section class="stage" aria-labelledby="stage-title">
-      <div class="stage-head">
-        <h2 id="stage-title">ICE 618 to Hamburg-Altona</h2>
-        <p class="stage-sub" id="stage-sub">The source, the AI translator and what passengers are told</p>
+  <main class="vc-screen__main" id="main" tabindex="-1">
+    <section class="vc-screen__head" aria-label="This step">
+      <div class="claim">
+        <h1 class="vc-claim" id="claim" tabindex="-1">Passengers of a fictional train are told the wrong platform.</h1>
+        <p class="claim-sub" id="claim-sub">An AI agent checks what passengers of fictional trains are told, and you decide.</p>
       </div>
-      <div class="diagram-frame" id="diagram"></div>
-    </section>
-
-    <section class="story" id="story" aria-labelledby="story-title" tabindex="-1">
-      <h2 class="story-title" id="story-title" tabindex="-1">Short-notice platform change at Köln Hbf</h2>
-      <p class="story-lead" id="story-lead">A lead reaches the agent. It goes to the source, the operations log, before it trusts the lead.</p>
-      <div class="story-card" id="story-card"></div>
-      <figure class="agent" id="agent">
-        <figcaption><span class="vc-tag vc-tag--feature vc-tag--sm"><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span>Agent</span><span class="agent-note" id="agent-note">replayed, not live</span></figcaption>
-        <div class="agent-words" id="agent-words"></div>
-      </figure>
-      <!-- The request for interaction: right under what just happened, in words, with its one action. -->
-      <div class="story-foot">
-        <div class="move" id="move" data-tone="working" role="group" aria-label="What to do next">
-          <p class="move-text" id="move-text"><strong>Ready.</strong> The story plays when you close the guide.</p>
-          <div class="move-actions" id="move-actions"></div>
+      <div class="vc-figures" role="group" aria-label="Key figures">
+        <div class="vc-stat" id="kpi-pax" data-vc-kpi="Misinformed passengers" data-tone="affected">
+          <span class="vc-stat__label">Misinformed passengers</span>
+          <span class="vc-stat__value kpi-value" data-fig="pax">312</span>
+          <span class="vc-stat__note kpi-note">if nothing is done</span>
+        </div>
+        <div class="vc-stat" id="kpi-first" data-vc-kpi="First passenger acts in" data-tone="affected">
+          <span class="vc-stat__label">First passenger acts in</span>
+          <span class="vc-stat__value kpi-value" data-fig="first">14 min</span>
+          <span class="vc-stat__note kpi-note">at <span data-fig="first-where">Köln Hbf</span></span>
+        </div>
+        <div class="vc-stat" id="kpi-clock" data-vc-kpi="Detection to decision">
+          <span class="vc-stat__label">Detection to decision</span>
+          <span class="vc-stat__value kpi-value">0:00</span>
+          <span class="vc-stat__note kpi-note">starts with the lead</span>
+        </div>
+        <div class="vc-stat" id="kpi-cost" data-vc-kpi="Session cost">
+          <span class="vc-stat__label kpi-label">A live run would cost</span>
+          <span class="vc-stat__value kpi-value">≈&nbsp;<span data-fig="estimate">€0.09</span></span>
+          <span class="vc-stat__note kpi-note">this replay: €0</span>
         </div>
       </div>
     </section>
+
+    <div class="vc-screen__body" role="region" aria-label="Exhibits">
+      <figure class="vc-exhibit stage" id="stage" data-vc-panel>
+        <p class="vc-panel-label">The railway, as the agent reads it</p>
+        <figcaption><span class="vc-exhibit__no" id="stage-no">Exhibit 1.1</span><span id="stage-title">The source, the AI translator and what passengers are told</span></figcaption>
+        <div class="diagram-frame" id="diagram"></div>
+        <p class="vc-exhibit__source" id="stage-source">Source: the fictional operating snapshot (operational timetable, track sensors, every passenger channel), computed by the engine on this page.</p>
+      </figure>
+
+      <figure class="vc-exhibit story" id="story" data-vc-panel>
+        <p class="vc-panel-label">What the agent does, and what you decide</p>
+        <figcaption><span class="vc-exhibit__no" id="story-no">Exhibit 1.2</span><span id="story-title">Short-notice platform change at Köln Hbf</span></figcaption>
+        <p class="relation" id="relation" data-vc-relation>Left, the train as the source and every channel show it; right, what the agent does with it and what you decide.</p>
+        <p class="story-lead" id="story-lead">A lead reaches the agent. It goes to the source, the operations log, before it trusts the lead.</p>
+        <div class="story-card" id="story-card"></div>
+        <div class="vc-callout vc-callout--ai agent" id="agent">
+          <span class="vc-callout__cell" aria-hidden="true"><span class="vc-icon vc-icon--sparkle"></span></span>
+          <div class="vc-callout__body">
+            <p class="vc-callout__title">The agent <span class="agent-note" id="agent-note">replayed, not live</span></p>
+            <div class="agent-words" id="agent-words"></div>
+          </div>
+        </div>
+        <p class="vc-exhibit__source" id="story-source">Source: the agent's run through its fifteen tools; every figure comes from the engine, and the agent's words are replayed.</p>
+      </figure>
+    </div>
+
+    <!-- The decision bar: what to decide or what comes next, in words, and its one primary action. Nothing
+         moves on by itself: every step forward is a click, a key or a clicker. -->
+    <div class="vc-turn turn" id="turn" role="region" aria-label="Your turn" data-tone="move">
+      <p class="vc-turn__text"><strong class="vc-turn__title" id="turn-title">Your turn</strong><span id="turn-text" aria-live="polite">Read the lead, then go on to Check.</span></p>
+      <span class="turn-actions" id="turn-actions"></span>
+    </div>
   </main>
+
+  <p class="vc-visually-hidden" id="announce" aria-live="polite"></p>
 
   <!-- How it works: Vici's guide. vici.js builds the chapter rail and opens it once per browser tab;
        ?guide=0 keeps it closed, ?guide=present opens the talk track. Every figure in it comes from the
        engine: js/main.js writes them again from the default scenario's run, and tests/figures.mjs checks
        that the ones written here are equal. -->
-  <dialog class="vc-dialog vc-guide" id="guide" aria-labelledby="guide-title" data-vc-guide data-vc-guide-auto data-vc-guide-count="{n} of {total}">
+  <dialog class="vc-dialog vc-guide" id="guide" aria-labelledby="guide-title" data-vc-guide data-vc-guide-auto data-vc-guide-count="{n} of {total}" data-vc-guide-rail="Chapters">
     <header class="vc-dialog__header">
       <h2 class="vc-dialog__title" id="guide-title">How the prototype works</h2>
       <button type="button" class="vc-icon-button" data-vc-close aria-label="Close"><span class="vc-icon vc-icon--close" aria-hidden="true"></span></button>
     </header>
     <div class="vc-guide__chapters">
       <section class="vc-guide__chapter" data-vc-chapter="what" data-vc-nav="What it does">
-        <h3><span data-fig="pax">312</span> passengers are about to go to the wrong platform</h3>
-        <p class="vc-guide__lead">An AI agent stands between the operational timetable, which operations keep, and what passengers are told. It finds where the two disagree, has an engine count who is misled and drafts the fix. You decide.</p>
+        <h3><mark><span data-fig="pax">312</span> passengers</mark> are about to go to the wrong platform</h3>
+        <p class="vc-guide__lead">An AI agent stands between the operational timetable, which operations keep, and what passengers are told. It finds where the two disagree, has an engine count who is misled and drafts the fix for you to decide.</p>
         <div class="vc-table-wrap"><table class="vc-table vc-table--compact">
           <caption>This demo: a platform change at Köln Hbf</caption>
           <tbody>
-            <tr><th scope="row">The lead</th><td>A radio message: ICE 618 leaves from another platform, the app still says the old one</td></tr>
+            <tr><th scope="row">The lead</th><td>A radio message: a train leaves from another platform, and the app still says the old one</td></tr>
             <tr><th scope="row">The source</th><td>Platform <span data-fig="platform-source">7</span> since <span data-fig="changed">07:21</span>, after a points failure</td></tr>
             <tr><th scope="row">What passengers are told</th><td>Platform <span data-fig="platform-told">5</span>, in the app, on the displays, in the announcements and in the coach order</td></tr>
             <tr><th scope="row">If nothing is done</th><td><span data-fig="pax">312</span> passengers go to the wrong platform, the first in <span data-fig="first">14 min</span></td></tr>
@@ -153,40 +141,41 @@
         </table></div>
       </section>
       <section class="vc-guide__chapter" data-vc-chapter="how" data-vc-nav="How it works">
-        <h3>What the agent does, step by step</h3>
+        <h3>Five steps, four figures</h3>
         <p class="vc-guide__lead">The agent reads the source and every channel, asks the track's sensors, lets an engine count who is misled, proposes three responses and drafts the one you approve. Four figures say what that is worth.</p>
         <div class="vc-table-wrap"><table class="vc-table vc-table--compact guide-figures">
+          <caption>Key figures</caption>
           <thead><tr><th scope="col">Figure</th><th scope="col">What it measures</th><th scope="col" class="vc-num">Value</th></tr></thead>
           <tbody>
             <tr><th scope="row">Misinformed passengers</th><td>Who would act on wrong information in the next three hours; after your decision, who is left</td><td class="vc-num" data-fig="pax">312</td></tr>
             <tr><th scope="row">First passenger acts in</th><td>Minutes until the first of them acts on it</td><td class="vc-num" data-fig="first">14 min</td></tr>
-            <tr><th scope="row">Detection → decision</th><td>From the lead on screen to your approval, timed on this page</td><td class="vc-num"><span data-fig="decision-min">4 min</span> on the talk track</td></tr>
-            <tr><th scope="row">Session cost</th><td>The agent's model fees: estimated in the replay, measured live</td><td class="vc-num">≈&nbsp;<span data-fig="estimate">€0.09</span></td></tr>
+            <tr><th scope="row">Detection to decision</th><td>From the lead on screen to your approval, timed on this page</td><td class="vc-num"><span data-fig="decision-min">4 min</span> on the talk track</td></tr>
+            <tr><th scope="row">Session cost</th><td>The agent's model fees: estimated for a live run, measured in one; this replay: €0</td><td class="vc-num">≈&nbsp;<span data-fig="estimate">€0.09</span></td></tr>
           </tbody>
         </table></div>
       </section>
       <section class="vc-guide__chapter" data-vc-chapter="real" data-vc-nav="What is real">
-        <h3>What is real and what is invented</h3>
-        <p class="vc-guide__lead">The stations and lines are real. Trains, times, passengers and sensor readings are invented. In this replay the agent's words are scripted, and an engine computes every figure.</p>
+        <h3>Real lines, invented trains</h3>
+        <p class="vc-guide__lead">The stations and lines are real; trains, times, passengers and sensor readings are invented. In this replay the agent's words are scripted, and an engine computes every figure.</p>
         <div class="vc-table-wrap"><table class="vc-table vc-table--compact">
           <caption>Where everything comes from</caption>
           <tbody>
             <tr><th scope="row">Scripted</th><td>The agent's words in the replay, played through its real tools</td></tr>
             <tr><th scope="row">Computed</th><td>Every passenger and every minute, by a deterministic engine from the operating snapshot; the AI recommends one of the costed options, and you decide</td></tr>
-            <tr><th scope="row">A live run</th><td>Start agent runs Claude <span data-fig="model">Sonnet 5.5</span> on your own API key. You are interacting with an AI system</td></tr>
+            <tr><th scope="row">A live run</th><td>Run it live lets Claude <span data-fig="model">Sonnet 5.5</span> take the same steps on your own Anthropic key. You are interacting with an AI system</td></tr>
             <tr><th scope="row">Nothing is published</th><td>Drafts stay drafts, approved or not: the page is connected to no railway system</td></tr>
           </tbody>
         </table></div>
       </section>
       <section class="vc-guide__chapter" data-vc-chapter="present" data-vc-nav="How to present">
         <h3>Show it in five minutes</h3>
-        <p class="vc-guide__lead">The story plays by itself and stops where you decide.</p>
+        <p class="vc-guide__lead">Five steps, a minute each. Nothing moves on until you press Next or a clicker.</p>
         <ol class="vc-guide__path">
-          <li><strong>Spot: it plays by itself; point at the four figures.</strong> <span class="vc-guide__say">“<span data-fig="pax">312</span> passengers go to the wrong platform, the first in <span data-fig="first">14 min</span>.”</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong>Check: point at the sensors.</strong> <span class="vc-guide__say">“Every channel says platform <span data-fig="platform-told">5</span>, and the interlocking confirms platform <span data-fig="platform-source">7</span>.”</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong>Calculate: point at the first estimate.</strong> <span class="vc-guide__say">“The app alone looked like <span data-fig="hyp-pax">8</span> passengers; every channel together, <span data-fig="pax">312</span>.”</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong>Propose: press Approve option <span data-fig="rec">A</span>.</strong> <span class="vc-guide__say">“Re-publishing from the source leaves <span data-fig="rec-left">7</span>; a person decides in about <span data-fig="decision-min">4 min</span>.”</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong>Prepare: press Approve both drafts.</strong> <span class="vc-guide__say">“Nothing is published. Live, the agent's run costs about <span data-fig="estimate">€0.09</span>.”</span> <span class="vc-guide__time">1 min</span></li>
+          <li><strong>Spot: point at the four figures.</strong> <span class="vc-guide__say">“<span data-fig="pax">312</span> passengers go to the wrong platform, the first in <span data-fig="first">14 min</span>.”</span> <span class="vc-guide__time">1 min</span></li>
+          <li><strong>Check: press Next, point at the sensors.</strong> <span class="vc-guide__say">“Every channel says platform <span data-fig="platform-told">5</span>, and the interlocking confirms platform <span data-fig="platform-source">7</span>.”</span> <span class="vc-guide__time">1 min</span></li>
+          <li><strong>Calculate: press Next, point at the first estimate.</strong> <span class="vc-guide__say">“The app alone looked like <span data-fig="hyp-pax">8</span> passengers; every channel together, <span data-fig="pax">312</span>.”</span> <span class="vc-guide__time">1 min</span></li>
+          <li><strong>Propose: after Next, press Approve option <span data-fig="rec">A</span>.</strong> <span class="vc-guide__say">“Re-publishing from the source leaves <span data-fig="rec-left">7</span>; a person decides in about <span data-fig="decision-min">4 min</span>.”</span> <span class="vc-guide__time">1 min</span></li>
+          <li><strong>Prepare: after Next, press Approve both drafts.</strong> <span class="vc-guide__say">“Nothing is published. Live, the agent's run costs about <span data-fig="estimate">€0.09</span>.”</span> <span class="vc-guide__time">1 min</span></li>
         </ol>
       </section>
     </div>
@@ -197,44 +186,79 @@
     </footer>
   </dialog>
 
-  <!-- Start agent: the free simulation first, or a live run on the visitor's own key. -->
-  <dialog class="vc-dialog start-dialog" id="start-dialog" aria-labelledby="start-title">
+  <!-- Run it live: Vici's live-run dialog. The key stays in one variable of js/keystore.js. -->
+  <dialog class="vc-dialog vc-live" id="live-dialog" aria-labelledby="live-title">
     <header class="vc-dialog__header">
-      <h2 class="vc-dialog__title" id="start-title">Start the agent</h2>
+      <h2 class="vc-dialog__title" id="live-title">Run it live</h2>
       <button type="button" class="vc-icon-button" data-vc-close aria-label="Close"><span class="vc-icon vc-icon--close" aria-hidden="true"></span></button>
     </header>
-    <div class="vc-dialog__body start-choices">
-      <section class="start-card" aria-labelledby="start-sim-title">
-        <h3 id="start-sim-title"><span class="vc-icon vc-icon--cube" aria-hidden="true"></span>Simulation</h3>
-        <p>A scripted replay of the agent's run through its own tools, on the same data. It costs nothing, needs no key and works offline.</p>
-        <button type="button" class="vc-button" id="start-sim"><span class="vc-icon vc-icon--play" aria-hidden="true"></span>Run the simulation</button>
+    <div class="vc-dialog__body vc-live__body">
+      <section class="vc-live__part vc-live__key">
+        <label class="vc-label" for="key-input">Your Anthropic key</label>
+        <div class="vc-live__key-row">
+          <input class="vc-input" id="key-input" type="password" autocomplete="off" spellcheck="false" data-1p-ignore data-lpignore="true" placeholder="sk-ant-…" aria-describedby="key-note key-error">
+          <button type="button" class="vc-icon-button" id="key-show" aria-controls="key-input" aria-pressed="false" aria-label="Show key"><span class="vc-icon vc-icon--eye" aria-hidden="true"></span></button>
+        </div>
+        <p class="vc-help" id="key-note">It stays in this tab's memory and goes only to Anthropic; it is gone when you close or reload the tab. Use a key from a workspace with a spend limit. <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Get a key</a></p>
+        <p class="vc-help key-error" id="key-error" role="alert" hidden></p>
+        <p class="vc-live__current" id="key-current" hidden>Key in memory: <span class="vc-live__masked" id="key-masked"></span> <button type="button" class="vc-button vc-button--ghost vc-button--sm vc-live__forget" id="key-forget">Forget key</button></p>
       </section>
-      <section class="start-card start-card--live" aria-labelledby="start-live-title">
-        <h3 id="start-live-title"><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span>Live run</h3>
-        <p class="vc-tag vc-tag--feature ai-notice-full"><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span>You are interacting with an AI system</p>
-        <p>Claude <span data-fig="model">Sonnet 5.5</span> takes the same five steps on your own Anthropic API key, for about <span data-fig="estimate">€0.09</span>. A run stops at <span data-fig="max-calls">40</span> model calls or <span data-fig="budget">€3</span>. The key stays in this tab and goes only to api.anthropic.com. Nothing is published.</p>
-        <form class="key-form" id="key-form" novalidate>
-          <label class="vc-label" for="key-input">Your API key</label>
-          <input class="vc-input" id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
-          <p class="vc-help key-error" id="key-error" role="alert" hidden></p>
-          <div class="key-actions">
-            <button type="submit" class="vc-button vc-button--secondary" id="start-live" data-vc-live><span class="vc-icon vc-icon--key" aria-hidden="true"></span>Check key and start</button>
-            <button type="button" class="vc-button vc-button--ghost" id="key-forget" hidden>Forget key</button>
-          </div>
-        </form>
-      </section>
+      <fieldset class="vc-live__part vc-live__setting">
+        <legend class="vc-label">Model</legend>
+        <div class="vc-segmented" role="radiogroup" aria-label="Model" id="live-model">
+          <label><input type="radio" name="live-model" value="claude-haiku-5-5"><span>Haiku 5.5</span></label>
+          <label><input type="radio" name="live-model" value="claude-sonnet-5-5" checked><span>Sonnet 5.5</span></label>
+          <label><input type="radio" name="live-model" value="claude-opus-5-5"><span>Opus 5.5</span></label>
+        </div>
+        <p class="vc-help" id="live-model-help">Sonnet 5.5 suits the demo. Haiku is cheaper and faster; Opus reasons deepest and costs the most.</p>
+      </fieldset>
+      <div class="vc-live__part vc-live__cap">
+        <label class="vc-label" for="live-cap">Budget cap for this run</label>
+        <div class="vc-slider-field">
+          <input class="vc-slider" id="live-cap" type="range" min="0.25" max="3" step="0.25" value="3">
+          <output for="live-cap" id="live-cap-out" data-vc-currency="EUR" data-fig="cap">€3.00</output>
+        </div>
+        <p class="vc-help">The run also stops at <span data-fig="max-calls">40</span> model calls.</p>
+      </div>
+      <label class="vc-checkbox vc-live__ack"><input type="checkbox" id="live-ack"> I start a run that spends up to the cap on my own key; it reads only the fictional railway data, and I enter nothing else.</label>
+      <p class="vc-live__estimate" id="live-estimate" aria-live="polite">Estimate with these settings: about <strong data-fig="estimate">€0.09</strong>. No live run on a real key has been timed yet.</p>
     </div>
+    <footer class="vc-dialog__footer vc-live__footer">
+      <span class="vc-tag vc-tag--feature"><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span>You are interacting with an AI system</span>
+      <button type="button" class="vc-button vc-live__start" id="start-live" disabled data-vc-live>Start the live run</button>
+    </footer>
   </dialog>
+
+  <footer class="vc-screen__foot">
+    <p class="vc-byline">
+      <span class="vc-byline__label">Built by</span>
+      <a class="vc-byline__person" href="https://www.linkedin.com/in/victorpflueger" rel="author noopener" target="_blank">
+        <span class="vc-avatar vc-avatar--xs"><img src="vici/assets/brand/portrait-96.jpg" alt="" width="96" height="96"></span>
+        <span class="vc-byline__name">Victor Pflüger</span>
+        <img class="vc-platform-mark" src="vici/assets/marks/linkedin.png" alt="" width="840" height="779">
+        <span class="vc-visually-hidden"> on LinkedIn (opens in a new tab)</span>
+      </a>
+      <span class="vc-tooltip-anchor">
+        <a class="vc-byline__icon" href="https://victorpflueger.github.io/VIP/index.html" rel="author noopener" target="_blank" aria-label="Victor Pflüger's website (opens in a new tab)"><span class="vc-icon vc-icon--globe" aria-hidden="true"></span></a>
+        <span class="vc-tooltip" aria-hidden="true">Website</span>
+      </span>
+    </p>
+    <span class="foot-live">
+      <span class="foot-note">Fictional trains on real lines; nothing is published.</span>
+      <button type="button" class="vc-button vc-button--secondary vc-button--sm" id="start" data-vc-live><span class="vc-icon vc-icon--zap" aria-hidden="true"></span>Run it live</button>
+      <span class="vc-tag vc-tag--feature ai-notice"><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span>You are interacting with an AI system</span>
+    </span>
+  </footer>
 
   <!-- Boot screen: removed by js/main.js once the run is built. Opened from disk (file://), where
        browsers block program modules, it stays and says what to do. -->
   <div id="boot" class="boot" data-state="loading">
     <div class="boot-card">
-      <p class="boot-brand"><span class="vc-cell vc-cell--lilac vc-cell--xl" aria-hidden="true"><span class="vc-icon vc-icon--clock"></span></span>Timetable Translator</p>
+      <p class="boot-brand"><span class="vc-icon vc-icon--clock vc-icon--xl" aria-hidden="true"></span>Timetable Translator</p>
       <p class="boot-status" role="status"><span class="vc-spinner" aria-hidden="true"></span><span id="boot-status">Building the run…</span></p>
       <p id="boot-detail" class="vc-alert vc-alert--danger boot-detail" hidden></p>
       <p class="boot-help">Still on this screen? Serve the folder over http, for example with <code>python -m http.server 8000</code>, and open <code>http://localhost:8000</code>. Browsers don't run its modules from a file.</p>
-      <noscript><p class="boot-detail">The Timetable Translator needs JavaScript. Allow it for this site and reload the page.</p></noscript>
+      <noscript><p class="boot-detail">The Timetable Translator needs scripts switched on. Allow them for this site and reload the page.</p></noscript>
     </div>
   </div>
 </body>

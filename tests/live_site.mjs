@@ -57,19 +57,19 @@ async function simulationRun() {
   try {
     await page.goto(URL_BASE, { waitUntil: "load" });
     await page.waitForSelector('html[data-boot="ready"]', { timeout: 30000 });
-    // A fresh tab: the guide opens by itself; closing it plays the story.
+    // A fresh tab: the guide opens by itself; closing it leaves Spot waiting for the person.
     await page.waitForSelector("#guide[open]", { timeout: 10000 });
     await page.keyboard.press("Escape");
     const tile = (await page.locator('[data-vc-kpi="Misinformed passengers"]').innerText()).replace(/\s+/g, " ");
     if (!/Misinformed passengers 312 if nothing is done/.test(tile)) found.push(`the first tile reads "${tile}"`);
     await page.keyboard.press("4");
-    await page.waitForSelector("#move-actions #approve", { timeout: 15000 });
-    await page.click("#move-actions #approve");
+    await page.waitForSelector("#turn-actions #approve", { timeout: 15000 });
+    await page.click("#turn-actions #approve");
     await page.waitForSelector('#steps [data-step="prepare"] button:not([disabled])', { timeout: 15000 });
     await page.keyboard.press("5");
-    await page.waitForSelector("#move-actions #approve-drafts", { timeout: 30000 });
-    await page.click("#move-actions #approve-drafts");
-    await page.waitForFunction(() => /^Done\./.test(document.getElementById("move-text").textContent.trim()), null, { timeout: 30000 });
+    await page.waitForSelector("#turn-actions #approve-drafts", { timeout: 30000 });
+    await page.click("#turn-actions #approve-drafts");
+    await page.waitForFunction(() => document.getElementById("turn").dataset.tone === "done", null, { timeout: 30000 });
     const after = (await page.locator('[data-vc-kpi="Misinformed passengers"]').innerText()).replace(/\s+/g, " ");
     if (!/312 now 7 with option A/.test(after)) found.push(`after the approval the first tile reads "${after}"`);
   } catch (e) {

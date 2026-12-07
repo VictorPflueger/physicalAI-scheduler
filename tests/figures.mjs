@@ -52,6 +52,7 @@ function expected(page) {
   figs.model = MODEL.label;
   figs["max-calls"] = String(config.AGENT.maxSteps);
   figs.budget = `€${config.AGENT.budgetEur}`;
+  figs.cap = format.eurCents(config.AGENT.budgetEur);
   return figs;
 }
 
@@ -70,7 +71,8 @@ function figureProblems(page) {
 }
 
 /** Euro amounts typed into the page outside the elements the app writes. */
-const typedEuros = (page) => (page.replace(/<(\w+)\b[^>]*\bdata-fig="[^"]+"[^>]*>[^<]*<\/\1>/g, "").replace(/<!--[\s\S]*?-->/g, "").match(/€(?:\s|&nbsp;)?\d[\d.,]*[kMB]?/g) || []);
+// "this replay: €0" is no figure: a replay calls no model, so it costs nothing by construction.
+const typedEuros = (page) => (page.replace(/<(\w+)\b[^>]*\bdata-fig="[^"]+"[^>]*>[^<]*<\/\1>/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/this replay: €0\b/g, "").match(/€(?:\s|&nbsp;)?\d[\d.,]*[kMB]?/g) || []);
 
 async function pageChecks() {
   const results = [];
@@ -78,7 +80,7 @@ async function pageChecks() {
 
   // The rules catch what they are for.
   check(figureProblems(html.replace(/(data-fig="rec-left"[^>]*>)7</, "$18<")).out.length > 0, "control: a figure in the page that differs from the engine's is caught");
-  check(typedEuros(html.replace("</nav>", "<p>Costs €45k.</p></nav>")).length === 1, "control: a euro amount typed into the page is caught");
+  check(typedEuros(html.replace("</main>", "<p>Costs €45k.</p></main>")).length === 1, "control: a euro amount typed into the page is caught");
 
   const { n, out } = figureProblems(html);
   check(n >= 20 && !out.length, `page: the ${n} figures written in index.html equal the app's${out.length ? `; ${out.join("; ")}` : ""}`);
@@ -105,14 +107,14 @@ async function pageChecks() {
 
   // The key figures as written equal what the app shows before anything happens.
   const shown = story.keyFigures(rested, { mode: "simulation", estimate: demoCost, model: MODEL.label });
-  const tiles = Object.fromEntries([...html.matchAll(/data-vc-kpi="([^"]+)"[\s\S]*?class="[^"]*kpi-value[^"]*"[^>]*>([\s\S]*?)<\/p>\s*<p class="[^"]*kpi-note[^"]*">([\s\S]*?)<\/p>/g)]
+  const tiles = Object.fromEntries([...html.matchAll(/data-vc-kpi="([^"]+)"[\s\S]*?class="[^"]*kpi-value[^"]*"[^>]*>([\s\S]*?)<\/span>\s*<span class="[^"]*kpi-note[^"]*">([\s\S]*?)<\/span>\s*<\/div>/g)]
     .map((m) => [m[1], { value: norm(m[2]), note: norm(m[3]) }]));
   check(Object.keys(tiles).join("|") === KPI_NAMES.join("|"), `key figures: the page has ${Object.keys(tiles).join(", ")}`);
   for (const [name, f] of [["Misinformed passengers", shown.pax], ["First passenger acts in", shown.first], ["Session cost", shown.cost]]) {
     const t = tiles[name];
     check(t && t.value === norm(f.value) && t.note === norm(f.note), `key figures: "${name}" reads "${t?.value}, ${t?.note}" as the app shows it ("${f.value}, ${f.note}")`);
   }
-  check(tiles["Detection → decision"]?.value === "0:00" && tiles["Detection → decision"]?.note === "starts with the lead", `key figures: "Detection → decision" starts at 0:00 with the lead`);
+  check(tiles["Detection to decision"]?.value === "0:00" && tiles["Detection to decision"]?.note === "starts with the lead", `key figures: "Detection to decision" starts at 0:00 with the lead`);
   check(!/Step 3|…/.test(Object.values(tiles).map((t) => t.value).join(" ")), "key figures: every tile holds a value before anything runs, none waits for a step");
 
   // All seven scenarios, every path: filled, unbroken, the engine's.

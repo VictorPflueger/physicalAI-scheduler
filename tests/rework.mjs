@@ -71,7 +71,7 @@ try {
       toggle: vis(document.querySelector("[data-vc-theme-toggle]")),
       rows: [...document.querySelectorAll('[data-vc-chapter="how"] tbody th[scope="row"]')].map((t) => t.textContent.trim()),
       howText: document.querySelector('[data-vc-chapter="how"]')?.textContent || "",
-      bar: document.getElementById("move-text")?.textContent.trim() || ""
+      bar: `${document.getElementById("turn-title")?.textContent.trim() || ""}. ${document.getElementById("turn-text")?.textContent.trim() || ""}`
     };
   });
   // A second new tab, then a pause on the first screen: does the page ask for the next click in words?
@@ -82,17 +82,16 @@ try {
   const again = await second.evaluate(() => !!document.querySelector("dialog.vc-guide")?.open);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(500);
-  await page.locator("#story").focus();
-  await page.keyboard.press(" ");
+  // 3.0.0 has no Play: the first screen already waits for the person.
   await page.waitForTimeout(300);
-  const waits = await page.evaluate(() => ({ text: document.getElementById("move-text").textContent.trim(), actions: [...document.querySelectorAll("#move-actions button")].map((b) => b.textContent.trim()) }));
+  const waits = await page.evaluate(() => ({ text: `${document.getElementById("turn-title").textContent.trim()}. ${document.getElementById("turn-text").textContent.trim()}`, actions: [...document.querySelectorAll("#turn-actions button")].map((b) => b.textContent.trim()) }));
   // The walk: every step, the decision, the drafts.
   for (const k of ["2", "3", "4"]) { await page.keyboard.press(k); await page.waitForTimeout(120); }
-  await page.click("#move-actions #approve");
+  await page.click("#turn-actions #approve");
   await page.waitForSelector('#steps [data-step="prepare"] button:not([disabled])', { timeout: 15000 });
   await page.keyboard.press("5");
-  await page.waitForSelector("#move-actions #approve-drafts", { timeout: 15000 });
-  await page.click("#move-actions #approve-drafts");
+  await page.waitForSelector("#turn-actions #approve-drafts", { timeout: 15000 });
+  await page.click("#turn-actions #approve-drafts");
   await page.waitForTimeout(800);
   const rendered = await page.content();
   const anchors = await page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.href));
@@ -145,7 +144,7 @@ try {
   const js = readdirSync(path.join(APP_ROOT, "js")).filter((f) => f.endsWith(".js")).map((f) => readFileSync(path.join(APP_ROOT, "js", f), "utf8")).join("\n");
   const inCode = /Your turn/.test(js);
   const onFirst = /^Your turn\./.test(waits.text) && waits.actions.length === 1;
-  row("B5", !inCode ? 2 : onFirst ? 0 : 1, `asks for the next click in words: in the code ${inCode}; paused on the first screen "${waits.text.slice(0, 70)}" [${waits.actions.join(", ")}]`);
+  row("B5", !inCode ? 2 : onFirst ? 0 : 1, `asks for the next click in words: in the code ${inCode}; waiting on the first screen "${waits.text.slice(0, 70)}" [${waits.actions.join(", ")}]`);
   // B6
   row("B6", external.length ? 1 : 0, `requests to other sites: ${external.length ? [...new Set(external)].join(", ") : "none"}`);
   // B7

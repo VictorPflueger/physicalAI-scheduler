@@ -199,14 +199,18 @@ export function createDiagram() {
     fit();
   }
 
-  /** The view steps down a size while its content outgrows the frame, so the impact line stays in view. */
+  /**
+   * The view steps down a size while the exhibit outgrows the screen's body, so on a laptop the impact line
+   * stays in view without scrolling. Where the body flows as a page (a phone), it stays tall.
+   */
   function fit() {
-    const SIZES = ["tall", "mid", "short"];
-    const frame = element.parentElement;
-    const room = frame ? frame.clientHeight : 0;
-    element.dataset.size = room >= 470 ? "tall" : room >= 380 ? "mid" : "short";
-    const outgrows = () => element.scrollHeight > element.clientHeight + 1;
-    for (let i = SIZES.indexOf(element.dataset.size); i < SIZES.length - 1 && element.clientHeight > 0 && outgrows(); i++) element.dataset.size = SIZES[i + 1];
+    const SIZES = ["tall", "mid", "short", "tight"];
+    const body = element.closest(".vc-screen__body");
+    const exhibit = element.closest(".vc-exhibit");
+    element.dataset.size = "tall";
+    if (!body || !exhibit || getComputedStyle(body).overflowY === "visible") return;
+    const room = body.clientHeight - 24;
+    for (let i = 0; i < SIZES.length - 1 && room > 0 && exhibit.offsetHeight > room; i++) element.dataset.size = SIZES[i + 1];
   }
 
   function setTag(el, spec) {

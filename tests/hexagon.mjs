@@ -1,6 +1,6 @@
-// The hexagon rule of Vici (its hexagon guideline): nothing in the app is round. What would be a
-// circle is a flat-top hexagon, what would be a pill a hex capsule with pointed ends. Modelled on
-// Vici's scripts/check-hex.mjs, in three parts:
+// Nothing in the app is round. Vici 1.x drew hexagons where a circle would be; Vici 2.0 draws squares
+// and straight lines (its check-shape and check-icons), and the rule that nothing is round holds for
+// both. Modelled on Vici's shape check, in three parts:
 //   1. round CSS in the app's own files: a border-radius of 25 % or more, 40 px or more or 2.5 rem or
 //      more, viewport units in a radius, circle() or ellipse() in a clip path, a radial gradient in a
 //      background or a mask;
@@ -298,7 +298,7 @@ if (!filesOnly) {
 
 console.log(report.join("\n"));
 if (failures.length) {
-  console.error(`\n${failures.map((f) => `✗ ${f}`).join("\n")}\n\n${failures.length} round thing(s) or failed self-test(s). Make them hexagons (Vici's --vc-hex, vc-hex, vc-capsule, vc-cell), or add an exception with its reason.`);
+  console.error(`\n${failures.map((f) => `✗ ${f}`).join("\n")}\n\n${failures.length} round thing(s) or failed self-test(s). Make them square, as Vici 2.0 draws them, or add an exception with its reason.`);
   process.exit(1);
 }
 console.log(`\nNothing round in ${NAME}.`);

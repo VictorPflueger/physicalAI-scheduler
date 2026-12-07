@@ -16,12 +16,12 @@ const SUITES = [
   { id: "lean", what: "the limits: modules, lines, one stylesheet, one network module, the policy, no link to the repository, the docs' length", file: "tests/lean.mjs", browser: false },
   { id: "docs", what: "the docs name paths that exist, the release, the guide's talk track and every suite", file: "tests/docs.mjs", browser: false },
   { id: "hygiene", what: "no private term and no e-mail address in any published file", file: "tests/hygiene.mjs", browser: false },
-  { id: "page-icon", what: "page icon: favicon, header and loading screen, as on the website's card", file: "tests/page-icon.mjs", browser: false },
-  { id: "showcase", what: "the presenter in Chromium: first screen, header, Your turn, network, steps, Start agent, what it keeps, scenarios, Play, layout at three sizes in both themes", file: "tests/showcase.mjs", browser: true },
+  { id: "page-icon", what: "page icon: favicon, band and loading screen, as on the website's card", file: "tests/page-icon.mjs", browser: false },
+  { id: "showcase", what: "the presenter in Chromium: first screen, band, decision bar, network, steps, Run it live, what it keeps, scenarios, nothing moves on by itself, layout at three sizes in both themes", file: "tests/showcase.mjs", browser: true },
   { id: "guide", what: "How the prototype works: Vici's render check over http, opening per tab, the figure rows, the talk track, every chapter fits", file: "tests/guide.mjs", browser: true, vici: true },
   { id: "contrast", what: "every visible text at WCAG AA in both themes at two sizes", file: "tests/contrast.mjs", browser: true },
   { id: "hexagon", what: "nothing round: the app's files, and the rendered app in both themes", file: "tests/hexagon.mjs", browser: true },
-  { id: "live", what: "a live run against a stand-in API: the key, LIVE and the AI notice, the page following Claude, decisions, a guardrail in view, the cost measured, Stop, rejected keys", file: "tests/live.mjs", browser: true }
+  { id: "live", what: "a live run against a stand-in API: the key and the acknowledgement, LIVE and the AI notice, the page following Claude, decisions, a guardrail in view, the cost measured, Stop, rejected keys", file: "tests/live.mjs", browser: true }
 ];
 
 const REQUIRE = process.argv.includes("--require-vici");
