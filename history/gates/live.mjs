@@ -14,8 +14,11 @@ const pr = api(`repos/${REPO}/pulls?state=closed&head=${REPO.split("/")[0]}:${br
 check(!!pr, `the pull request for ${branch} is merged${pr ? ` (#${pr.number}, ${pr.merge_commit_sha.slice(0, 7)})` : ""}`);
 if (pr) {
   const merge = pr.merge_commit_sha;
-  const build = api(`repos/${REPO}/pages/builds/latest`);
-  const contains = build.commit === merge || api(`repos/${REPO}/compare/${merge}...${build.commit}`).status === "ahead";
+  // The Pages API is closed to this sandbox's proxy, so the build is read from Pages' own workflow run:
+  // the latest "pages build and deployment" run on main.
+  const pages = api(`repos/${REPO}/actions/runs?branch=main&per_page=50`).workflow_runs.filter((r) => /pages build and deployment/i.test(r.name))[0];
+  const build = { commit: pages?.head_sha, status: pages ? (pages.status === "completed" ? (pages.conclusion === "success" ? "built" : pages.conclusion) : pages.status) : "none" };
+  const contains = !!build.commit && (build.commit === merge || api(`repos/${REPO}/compare/${merge}...${build.commit}`).status === "ahead");
   check(build.status === "built" && contains, `Pages built ${build.commit?.slice(0, 7)} (${build.status}), which holds the merge`);
   const runs = api(`repos/${REPO}/actions/runs?head_sha=${build.commit}&per_page=50`).workflow_runs.filter((r) => /live site/i.test(r.name));
   const ok = runs.find((r) => r.status === "completed" && r.conclusion === "success");
