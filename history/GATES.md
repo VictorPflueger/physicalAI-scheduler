@@ -84,7 +84,7 @@ Run from the repository root with ViciDesign checked out at bc5a0e6c168528a2f8ef
   EXPECT: CI GREEN
   EVIDENCE: automatic-evidence=v1; definition-sha256=77e41d6223b6840988df935bc3217ca04a6af8bbff4e9f6130f77614077f37f6; exit=0; EXPECT=matched; output-sha256=100e17e7c97156a39164a4a3a5409943832625b3a119ed6189515af457ddd384; output-bytes=211; shell=/bin/sh; cwd=/home/user/physicalAI-scheduler; path=627fb65ec0b3/16 entries
 
-- [ ] G17: merged to main, GitHub Pages built the merged commit and the live-site workflow passed on it
+- [x] G17: merged to main, GitHub Pages built the merged commit and the live-site workflow passed on it
   CHECK: node history/gates/live.mjs
   EXPECT: LIVE OK
-  EVIDENCE: pending
+  EVIDENCE: automatic-evidence=v1; definition-sha256=dd5f4238d8693a24d4bf5c484c4ffbddb65b9963500f7afd1eb880d8dff256df; exit=0; EXPECT=matched; output-sha256=e0764f22ee6863be0f9aa8ebeebd577724a77a944e8333c78c0a2daf73d78fdc; output-bytes=213; shell=/bin/sh; cwd=/home/user/physicalAI-scheduler; path=627fb65ec0b3/16 entries
