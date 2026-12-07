@@ -65,4 +65,6 @@ if (skipped) console.log(`(${skipped} suite${skipped === 1 ? "" : "s"} not run)`
 const allPassed = summary.length === chosen.length && summary.every((s) => s.ok);
 // The success line names a run of every suite (a partial run says so above).
 if (allPassed && !only.length) console.log(`ALL SUITES PASSED (${summary.length} of ${SUITES.length})`);
+// A chosen set says which suites it ran, so it can never read as the whole run.
+if (allPassed && only.length) console.log(`CHOSEN SUITES PASSED (${summary.map((s) => s.id).join(", ")})`);
 process.exit(allPassed ? 0 : 1);
