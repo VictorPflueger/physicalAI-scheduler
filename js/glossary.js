@@ -30,28 +30,30 @@ const LONG = new Map(GLOSSARY.map((g) => [g.term, g.long]));
 
 /**
  * Writes each glossary term out, in brackets, where it first appears under root, in reading order; a term
- * already followed by its brackets is left as it is. Idempotent: it first removes what it wrote last time.
+ * already followed by its brackets is left as it is. Idempotent: a long form it wrote before stays in place
+ * when it is still the first, so a live region does not hear it again; any other it removes.
  */
 export function writeOut(root) {
   if (!root) return;
-  for (const g of root.querySelectorAll(".gloss")) g.remove();
-  root.normalize();
+  const kept = new Set();
   const seen = new Set();
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (!n.nodeValue.trim() || n.parentElement?.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+    acceptNode: (n) => (!n.nodeValue.trim() || n.parentElement?.closest(`${SKIP}, .gloss`) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
   });
   const nodes = [];
   for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
   for (const node of nodes) {
-    let text = node.nodeValue;
+    const text = node.nodeValue;
     let cursor = node;
-    PATTERN.lastIndex = 0;
     for (const m of text.matchAll(PATTERN)) {
       const term = m[1];
       if (seen.has(term)) continue;
       seen.add(term);
       const end = m.index + term.length;
       const rest = text.slice(end);
+      // Written out last time: the term ends its text node and our long form follows it.
+      const next = node.nextSibling;
+      if (end === text.length && next?.nodeType === 1 && next.classList.contains("gloss") && next.textContent === ` (${LONG.get(term)})`) { kept.add(next); continue; }
       // Already written out: two words or more in brackets right after it.
       const given = /^\s?\(([^()]{3,})\)/.exec(rest);
       if (given && given[1].trim().split(/\s+/).length >= 2) continue;
@@ -62,7 +64,9 @@ export function writeOut(root) {
       span.className = "gloss";
       span.textContent = ` (${LONG.get(term)})`;
       tail.before(span);
+      kept.add(span);
       cursor = tail;
     }
   }
+  for (const g of root.querySelectorAll(".gloss")) if (!kept.has(g)) { const parent = g.parentNode; g.remove(); parent?.normalize(); }
 }

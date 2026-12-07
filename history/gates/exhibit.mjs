@@ -1,7 +1,7 @@
 // Gate G3: the screen is an exhibit on every step. At 1280 × 720 in light and dark, for each of the seven
 // scenarios and each of its five steps (the recommended option approved before Prepare), it checks:
 // the band says SIMULATION and its stepper marks one step aria-current="step"; the claim is an h1.vc-claim
-// with its figure in a <mark>; two to four key figures sit top right of the screen's head; every
+// with its figure in a <mark>; two to four key figures sit in the screen's head (the top of the screen), right of centre; Vici aligns them to the claim's last line; every
 // exhibit is numbered (vc-exhibit__no), carries a source line (vc-exhibit__source) and at most one point
 // (is-point); the decision bar and the byline are in view and the page does not scroll. It first proves
 // itself on a planted screen that breaks each rule. Prints EXHIBIT LAYOUT OK.
@@ -26,7 +26,7 @@ function exhibitProblems() {
   const figs = [...document.querySelectorAll(".vc-figures [data-vc-kpi]")];
   const box = document.querySelector(".vc-figures")?.getBoundingClientRect();
   if (figs.length < 2 || figs.length > 4) out.push(`${figs.length} key figures, not two to four`);
-  if (!box || !head || box.top > head.top + 60 || (box.left + box.right) / 2 < innerWidth / 2) out.push("the key figures are not top right");
+  if (!box || !head || box.top < head.top - 1 || box.bottom > head.bottom + 1 || (box.left + box.right) / 2 < innerWidth / 2) out.push("the key figures are not top right");
   const exhibits = [...document.querySelectorAll(".vc-exhibit")];
   if (!exhibits.length) out.push("no exhibit");
   for (const [i, e] of exhibits.entries()) {

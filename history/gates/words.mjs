@@ -22,7 +22,7 @@ for (const s of app.SCENARIOS) ids.add(s.id);
 const results = [];
 const check = (ok, what) => results.push([!!ok, what]);
 const glossary = GLOSSARY.map((g) => ({ term: g.term, forms: g.forms || [] }));
-check(shortFormProblems("<p>ICE 618 leaves.</p>", glossary).length > 0 && !shortFormProblems("<p>ICE (InterCityExpress) 618 leaves.</p>", glossary).length, "control: a short form not written out is caught; written out and listed, it passes");
+check(shortFormProblems("<p>ICE 618 leaves.</p>", glossary).length > 0 && !shortFormProblems("<p>ICE (Intercity Express) 618 leaves.</p>", glossary).length, "control: a short form not written out is caught; written out and listed, it passes");
 check(shortFormProblems("<p>TCMS (train control and management system) logs.</p>", [{ term: "ICE" }]).length > 0, "control: a short form missing from the glossary is caught");
 check(recordIdProblems("<p>The log says OPS-05.</p>", ids).length > 0, "control: a record id on a step is caught");
 check(GLOSSARY.every((g) => g.term && g.long && g.source), `the glossary gives each of its ${GLOSSARY.length} entries a long form and a source`);

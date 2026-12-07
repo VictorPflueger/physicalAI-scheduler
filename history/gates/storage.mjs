@@ -58,6 +58,8 @@ try {
   await page.fill("#key-input", MOCK_KEY);
   await page.check("#live-ack");
   await page.click("#start-live");
+  // The simulation already ended on "Done": first wait for the live run to start, then for it to end.
+  await page.waitForFunction(() => /\bLIVE\b/.test(document.querySelector(".vc-header").innerText), null, { timeout: 15000 });
   await page.waitForFunction(() => /stopped|Done/.test(document.getElementById("turn-title").textContent + document.getElementById("turn-text").textContent), null, { timeout: 30000 });
   const after = await stores(page);
   const p = storedKeyProblems(after, { prefix: PREFIX });

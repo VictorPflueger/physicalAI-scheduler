@@ -376,9 +376,17 @@ html[data-mode="live"] #start { display: none; }
   .vc-figures .vc-stat { min-width: 0; }
   .kpi-note { white-space: normal; }
 }
+/* Two to a row on a phone, as Vici sets them: a figure that starts a row lines up with the claim. */
+@media (max-width: 47.99em) {
+  /* WCAG 2.5.8: the stepper shows only numbers here, so each step button keeps a 24 px target. */
+  .vc-header .vc-step__button { min-inline-size: 24px; justify-content: center; }
+  .vc-figures > .vc-stat:nth-child(odd) { padding-inline-start: 0; border-inline-start: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .boot { transition: none; }
   .boot-help { animation: none; opacity: 1; visibility: visible; }
 }
 .kpi-part { margin-inline-start: 0; }
+/* The exhibit's caption is the heading of its panel for a screen reader; Vici lays out its parts. */
+.vc-exhibit figcaption .exhibit-caption { display: contents; font: inherit; letter-spacing: inherit; color: inherit; text-transform: inherit; }

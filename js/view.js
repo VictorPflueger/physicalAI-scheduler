@@ -48,7 +48,7 @@ export function claimOf(step, { scenario, alert, mode } = {}) {
   if (step.id === "check" && alert) {
     const n = (alert.sources || []).length;
     if (alert.basis === "what_if") return { before: "A what-if: ", mark: "not confirmed", after: " by the sources, so the agent says so." };
-    if (n) return { before: "The lead is true: ", mark: `${words(Math.max(2, n))} sources`, after: " confirm it." };
+    if (n) return { before: "The lead is true: ", mark: `${words(n)} sources`, after: " confirm it." };
   }
   // The claim names one figure: "and aligns every channel" stays in the option's row.
   const title = String(step.title || "").replace(/ and aligns every channel$/, "");

@@ -194,7 +194,11 @@ export function createShell(o) {
           const old = document.createElement("s");
           old.className = "vc-stat__was";
           old.textContent = was;
-          kids.push(old);
+          // Read aloud as "312 now 7"; on screen the struck value stands before the new one.
+          const now = document.createElement("span");
+          now.className = "vc-visually-hidden";
+          now.textContent = " now ";
+          kids.push(old, now);
         }
         kids.push(value);
         if (part) {
@@ -209,13 +213,20 @@ export function createShell(o) {
         if (was) el.dataset.was = was; else delete el.dataset.was;
         if (!was) tile.removeAttribute("data-vc-changed");
         // The decision moved it: the highlighter draws across the new value (Vici.figure keeps the struck
-        // old value and the unit), and a screen reader hears "312, now 7".
+        // old value and the unit).
         if (moved && window.Vici?.figure) {
+          // Vici.figure keeps only the struck value and the units, so the spoken "now" and the space before
+          // the part go back in after it.
           window.Vici.figure(tile, value);
-          const now = document.createElement("span");
-          now.className = "vc-visually-hidden";
-          now.textContent = " now ";
-          el.querySelector(".vc-stat__was")?.after(now);
+          const struck = el.querySelector(".vc-stat__was");
+          if (struck && !struck.nextSibling?.classList?.contains("vc-visually-hidden")) {
+            const now = document.createElement("span");
+            now.className = "vc-visually-hidden";
+            now.textContent = " now ";
+            struck.after(now);
+          }
+          const partEl = el.querySelector(".kpi-part");
+          if (partEl && partEl.previousSibling?.nodeType !== 3) partEl.before(" ");
         }
       }
     }
@@ -260,14 +271,17 @@ export function createShell(o) {
   const cap = $("live-cap");
   const startButton = $("start-live");
   const model = () => dialog.querySelector('input[name="live-model"]:checked')?.value;
-  const fail = (text) => { keyError.textContent = text; keyError.hidden = false; keyInput.focus(); };
+  const fail = (text) => { keyError.textContent = text; keyError.hidden = false; keyInput.setAttribute("aria-invalid", "true"); keyInput.focus(); };
   const SHAPE = "That doesn't look like an Anthropic API key, which starts with sk-ant-.";
+  let checking = false;
   const ready = () => {
     const typed = keyInput.value.trim();
-    startButton.disabled = !ack.checked || !(typed ? looksLikeKey(typed) : getKey());
+    startButton.disabled = checking || !ack.checked || !(typed ? looksLikeKey(typed) : getKey());
     // A key of the wrong shape is refused as it is typed, before any request.
-    if (typed.length >= 6 && !looksLikeKey(typed)) { keyError.textContent = SHAPE; keyError.hidden = false; }
+    const wrong = typed.length >= 6 && !looksLikeKey(typed);
+    if (wrong) { keyError.textContent = SHAPE; keyError.hidden = false; }
     else if (keyError.textContent === SHAPE) keyError.hidden = true;
+    if (keyError.hidden) keyInput.removeAttribute("aria-invalid"); else keyInput.setAttribute("aria-invalid", "true");
   };
   const showKeyState = () => {
     const key = getKey();
@@ -282,7 +296,7 @@ export function createShell(o) {
     if (est) est.textContent = eur === null || eur === undefined ? "…" : eurCents(eur);
   };
   $("start").addEventListener("click", () => {
-    keyError.hidden = true;
+    keyError.hidden = true; keyInput.removeAttribute("aria-invalid");
     keyInput.value = "";
     keyInput.type = "password";
     keyShow.setAttribute("aria-pressed", "false");
@@ -301,6 +315,8 @@ export function createShell(o) {
   });
   $("key-forget").addEventListener("click", () => { forgetKey(); showKeyState(); keyInput.focus(); });
   for (const el of [keyInput, ack]) el.addEventListener("input", ready);
+  // Enter in the key field starts the run, as a form would, once the button allows it.
+  keyInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !startButton.disabled) { e.preventDefault(); startButton.click(); } });
   ack.addEventListener("change", ready);
   cap.addEventListener("input", showEstimate);
   dialog.addEventListener("change", (e) => { if (e.target.name === "live-model") showEstimate(); });
@@ -312,9 +328,10 @@ export function createShell(o) {
     const key = typed || getKey();
     if (!key) return fail("Paste your Anthropic key first. It starts with sk-ant-.");
     if (!looksLikeKey(key)) return fail(SHAPE);
+    checking = true;
     startButton.disabled = true;
-    const checked = await checkKey(key);
-    startButton.disabled = false;
+    const checked = await checkKey(key).finally(() => { checking = false; });
+    ready();
     if (!checked.ok) return fail(checked.error);
     setKey(key);
     keyInput.value = "";

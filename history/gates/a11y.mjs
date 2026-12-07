@@ -1,8 +1,9 @@
-// Gate G12: keyboard and reflow. In Chromium:
+// Gate G12: keyboard, reflow and target size. In Chromium:
 //   keyboard   the platform change from Spot to Done by keyboard alone: Tab reaches the decision bar's
 //              button and every focused control shows a visible focus ring; Enter presses Next, approves
 //              option A and both drafts; the guide closes on Escape; nothing needs a pointer
-//   reflow     at 320 × 640 and 375 × 812 every step scrolls only down, never sideways
+//   reflow     at 320 × 640 and 375 × 812 every step scrolls only down, never sideways, and every
+//              visible button and field is at least 24 × 24 px (WCAG 2.5.8)
 //   motion     with reduced motion, no animation runs longer than 1 ms after a step change or a decision;
 //              a spinner is the exception Vici makes on purpose (it turns slowly, to show work goes on)
 // Each part first proves itself on a planted page. Prints A11Y OK.
@@ -10,6 +11,14 @@
 import { launchBrowser, serveStatic, offlineContext, STEP_IDS } from "../../tests/lib/harness.mjs";
 
 const results = [];
+/** Runs in the page: visible buttons and fields smaller than 24 × 24 px (WCAG 2.2 target size, minimum). */
+function smallTargets() {
+  return [...document.querySelectorAll("button, input, select, textarea, [role=button]")].filter((e) => {
+    const r = e.getBoundingClientRect();
+    if (!r.width || !r.height || e.closest("dialog:not([open]), [hidden], .vc-visually-hidden")) return false;
+    return r.width < 24 || r.height < 24;
+  }).map((e) => `${e.id || e.className || e.tagName} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`);
+}
 const check = (ok, what) => results.push([!!ok, what]);
 const server = await serveStatic();
 const browser = await launchBrowser();
@@ -85,6 +94,10 @@ try {
     const planted = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
     await page.evaluate(() => document.getElementById("wide-plant").remove());
     check(planted, "control: a planted element wider than the window is caught");
+    await page.evaluate(() => document.body.append(Object.assign(document.createElement("button"), { id: "tiny-plant", textContent: "x", style: "width:12px;height:12px;padding:0" })));
+    const tiny = await page.evaluate(smallTargets);
+    await page.evaluate(() => document.getElementById("tiny-plant").remove());
+    check(tiny.some((t) => t.startsWith("tiny-plant")), "control: a planted 12 px button is caught");
     await context.close();
     for (const [w, h] of [[320, 640], [375, 812]]) {
       const ctx = await offlineContext(browser, { viewport: { width: w, height: h } });
@@ -92,6 +105,7 @@ try {
       await p.goto(`${server.base}?guide=0`);
       await ready(p);
       const wide = [];
+      const small = new Set();
       for (const [i, id] of STEP_IDS.entries()) {
         if (id === "prepare") {
           await p.click('.option[data-recommended="true"] [data-action="approve"]');
@@ -101,7 +115,9 @@ try {
         await p.waitForTimeout(200);
         const m = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, culprits: [...document.querySelectorAll("body *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && !e.closest("dialog:not([open]), .vc-tooltip, [hidden]"); }).slice(0, 3).map((e) => e.id || e.className || e.tagName) }));
         if (m.over > 1) wide.push(`${id}: ${m.over} px (${m.culprits.join(", ")})`);
+        for (const t of await p.evaluate(smallTargets)) small.add(`${id}: ${t}`);
       }
+      check(!small.size, `${w} × ${h}: every button and field on every step is at least 24 × 24 px (WCAG 2.5.8)${small.size ? `; ${[...small].slice(0, 5).join("; ")}` : ""}`);
       check(!wide.length, `${w} × ${h}: every step reflows without sideways scrolling${wide.length ? `; ${wide.join("; ")}` : ""}`);
       await ctx.context.close();
     }

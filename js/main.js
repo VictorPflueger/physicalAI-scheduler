@@ -199,7 +199,7 @@ function draw() {
   const last = v.steps.reduce((k, s, i) => (s.ready ? i : k), 0);
   shell.setReached(STEP_IDS[last]);
   // A live run moves on as the agent does, unless the presenter looks back at an earlier step.
-  if (S.mode === "live" && S.follow && S.step < r.reached) { shell.go(STEP_IDS[r.reached], "code"); return; }
+  if (S.mode === "live" && S.follow && S.step < r.reached) { shell.go(STEP_IDS[r.reached], "follow"); return; }
   if (!v.steps[S.step].ready) S.step = last;
   if (r.decision && clock.running()) clock.stop();
   shell.setKpi("Detection to decision", { note: clock.running() ? "running since the lead" : r.decision ? "stopped at your decision" : "starts with the lead", tone: r.decision && !clock.running() ? "decided" : "" });
@@ -216,6 +216,8 @@ function draw() {
   shell.setMove(moveFor());
   // Every short form and unfamiliar name written out where it first appears on this step.
   writeOut(document.querySelector("main"));
+  // The long forms and the move add text, so the diagram is sized again for what is now on screen.
+  diagram.fit();
 }
 
 // ---- the decision bar: what comes next, and whose turn it is ----------------------------------------------
@@ -284,13 +286,15 @@ function approveAll() {
 // ---- a live run on the visitor's key ----------------------------------------------------------------------
 
 /** settings: { model, capEur } from the live-run dialog. */
+const BUDGET_LIMIT = AGENT.budgetEur;
 function startLive({ model: modelId, capEur } = {}) {
   if (agent.isActive()) return;
   stopRun();
   const scenario = S.scenario;
   S.model = modelOf(modelId);
-  // The dialog's cap replaces the per-run safety limit for this run; it never goes above it.
-  if (Number.isFinite(capEur) && capEur > 0) AGENT.budgetEur = Math.min(capEur, BUDGET_LIMIT);
+  // The dialog's cap is this run's limit, set afresh for every run so an earlier cap never lingers; it never
+  // goes above the safety limit in config.js.
+  AGENT.budgetEur = Number.isFinite(capEur) && capEur > 0 ? Math.min(capEur, BUDGET_LIMIT) : BUDGET_LIMIT;
   S.mode = "live";
   S.events = [];
   S.r = null;
@@ -309,7 +313,6 @@ function startLive({ model: modelId, capEur } = {}) {
   shell.announce("The live run started. You are interacting with an AI system.");
   agent.run({ entry: "scenario", scenario, modelId: S.model.id });
 }
-const BUDGET_LIMIT = AGENT.budgetEur;
 
 /** What Claude is doing now, for the translator's card: the call in flight, else the step. */
 function liveDoing(r) {
